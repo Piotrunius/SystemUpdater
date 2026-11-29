@@ -1,0 +1,53 @@
+name: Module or Feature Request
+description: Propose a new update module or well-scoped CLI improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read the design constraints in `.github/CONTRIBUTING.md` before proposing a new module:
+        - SystemUpdater uses the Python 3.11+ standard library only (no third-party PyPI packages).
+        - Tools already updated cleanly by OS package managers (`dnf`, `apt`, `pacman`, `brew`) or requiring app-specific patches do not get standalone modules.
+        - New modules need a non-interactive upgrade command and a clean check for active targets so unused tools stay `[No Targets]` or `[Not Installed]`.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to add?
+      description: Describe the package manager, tool, or CLI improvement and why it belongs in SystemUpdater.
+    validations:
+      required: true
+
+  - type: textarea
+    id: commands
+    attributes:
+      label: Detection and Update Commands (for new modules)
+      description: How does SystemUpdater detect active targets, and what non-interactive command runs the upgrade?
+      placeholder: |
+        Detect targets: which mytool && mytool list --quiet
+        Update: mytool upgrade --yes
+
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Target Platforms
+      options:
+        - label: Linux
+        - label: macOS
+
+  - type: dropdown
+    id: sudo
+    attributes:
+      label: Requires sudo?
+      options:
+        - No
+        - Yes
+        - Depends on installation
+        - Not applicable (non-module feature)
+
+  - type: textarea
+    id: sample_output
+    attributes:
+      label: Sample CLI Output (optional)
+      description: Real terminal output for "up to date" and "updated" helps write clean package-name parsers and `FakeContext` unit tests.
+      render: text

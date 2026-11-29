@@ -1,0 +1,73 @@
+name: Bug Report
+description: Report a broken module, parser mismatch, false warning, or CLI issue
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a run just failed, paste the output of `sysupdate --last`. To isolate a single broken module without touching snapshots or history, run:
+        `sysupdate --only <module> -v --no-snapshot --no-history --no-self-update`
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe what went wrong vs. what you expected (including false-positive warnings, unexpected reboot triggers, or broken package name parsing).
+    validations:
+      required: true
+
+  - type: input
+    id: module
+    attributes:
+      label: Affected Module or Area
+      placeholder: "e.g. brew, dnf, docker, firmware, ui, history, web"
+
+  - type: input
+    id: version
+    attributes:
+      label: SystemUpdater Version
+      description: Output of `sysupdate --version`
+      placeholder: "e.g. 1.9.0 (Homebrew) or git commit hash"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation Method
+      options:
+        - Homebrew (Piotrunius/tap)
+        - Git checkout (install.sh)
+        - Running main.py directly
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: OS, Distribution, Python & Locale
+      placeholder: "e.g. Fedora 44 / Nobara, Python 3.14, Zsh, pl_PL.UTF-8"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Command / Steps to Reproduce
+      placeholder: "e.g. sysupdate --only gem -v --no-snapshot --no-history"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / Log
+      description: Paste `sysupdate --last` or the verbose output for the affected module. Tokens and passwords are auto-redacted by SystemUpdater, but please review before posting.
+      render: text
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant config.toml (optional)
+      description: Only needed if custom `[behavior]`, `[modules]`, `[categories]`, or `[commands]` settings are active.
+      render: toml
