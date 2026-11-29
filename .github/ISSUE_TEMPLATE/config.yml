@@ -1,8 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Security Vulnerability Report
-    url: https://github.com/Piotrunius/SystemUpdater/security/advisories/new
-    about: Report a security issue privately instead of opening a public issue.
   - name: Documentation & Config Builder
     url: https://piotrunius.github.io/SystemUpdater/
     about: Browse supported modules, CLI flags, and generate a config.toml interactively.

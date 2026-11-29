@@ -1,23 +1,28 @@
 # Accessibility Statement
 
-SystemUpdater aims to stay practical and readable across terminal environments, screen readers, and the accompanying web documentation portal.
+SystemUpdater is built to stay readable across terminal emulators, screen readers, and the accompanying web documentation portal.
 
 ## Terminal CLI
 
-- **`NO_COLOR` and non-TTY detection:** `colors.py` disables ANSI escape sequences whenever `NO_COLOR` is set or stdout is not an interactive terminal.
-- **Color is never the only signal:** Status markers pair distinct symbols (`[✓]`, `[^]`, `[!]`, `[✗]`, `[—]`, `[~]`) with explicit text labels (`updated`, `reboot`, `warning`, `failed`, `up-to-date`, `interrupted`).
-- **Reduced motion and linear output:** Passing `-q` / `--quiet` (or piping output) disables the live activity spinner and prints a plain summary. Passing `-v` / `--verbose` streams line-by-line output without cursor-rewriting animations.
-- **Clean text layout:** Output avoids decorative emojis, clamps divider bars to `min(terminal_width, 80)`, and strips terminal control sequences from captured external command output before displaying or replaying logs.
+| Capability           | Behavior                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NO_COLOR` & non-TTY | [`colors.py`](../colors.py) disables ANSI escape sequences automatically whenever `NO_COLOR` is set or stdout is not an interactive terminal.                                      |
+| Non-color cues       | Status markers pair distinct symbols (`[✓]`, `[^]`, `[!]`, `[✗]`, `[—]`, `[~]`) with explicit text labels (`updated`, `reboot`, `warning`, `failed`, `up-to-date`, `interrupted`). |
+| Linear / low motion  | `-q` / `--quiet` (or piped stdout) suppresses live spinners and prints a plain summary; `-v` / `--verbose` streams line-by-line without cursor rewrites.                           |
+| Clean text hygiene   | Output avoids decorative emojis, clamps divider bars to `min(terminal_width, 80)`, and strips terminal control sequences from captured external output.                            |
+
+> [!TIP]
+> If carriage-return (`\r`) spinner updates sound noisy in your screen reader, pass `-q` (summary only) or `-v` (linear streaming output). You can make either the default under `[behavior]` in `config.toml`.
 
 ## Web Portal
 
-The documentation portal and ConfigBuilder ([`https://piotrunius.github.io/SystemUpdater/`](https://piotrunius.github.io/SystemUpdater/)) under `web/` use semantic HTML landmarks (`<header>`, `<main>`, `<footer>`), descriptive `aria-label` attributes on icon buttons, keyboard-accessible module search and configuration toggles, and high-contrast Inter and JetBrains Mono typography.
+The documentation portal and interactive ConfigBuilder ([`https://piotrunius.github.io/SystemUpdater/`](https://piotrunius.github.io/SystemUpdater/)) under [`web/`](../web) use semantic HTML landmarks (`<header>`, `<main>`, `<footer>`), descriptive `aria-label` attributes on icon buttons, keyboard-accessible search and configuration toggles, and high-contrast Inter and JetBrains Mono typography.
 
 ## Known Limitations
 
-- The default interactive spinner updates the current line in place with carriage returns (`\r`), which can be noisy in some terminal screen readers. Use `-q` or `-v` for strictly linear output.
+- The default interactive spinner overwrites the current line in place using carriage returns (`\r`), which can trigger repeated speech in some screen readers without `-q` or `-v`.
 - The web portal currently ships with a dark theme only and does not offer a light-theme toggle.
 
 ## Reporting Accessibility Barriers
 
-If you run into an accessibility problem in either the CLI or the web portal, please open a GitHub issue with your terminal/screen reader or browser setup and what failed.
+If you encounter an accessibility barrier in either the CLI or the web portal, please open a [GitHub issue](https://github.com/Piotrunius/SystemUpdater/issues/new/choose) or email [contact@piotrunius.dev](mailto:contact@piotrunius.dev) with your terminal/screen reader or browser setup and what failed.

@@ -26,7 +26,7 @@ Examples of unacceptable behavior include:
 
 ## Enforcement Responsibilities
 
-The project maintainer (`@Piotrunius`) is responsible for clarifying and enforcing these standards and will take appropriate and fair corrective action in response to behavior deemed inappropriate, threatening, offensive, or harmful.
+The project maintainer ([@Piotrunius](https://github.com/Piotrunius)) is responsible for clarifying and enforcing these standards and will take appropriate and fair corrective action in response to behavior deemed inappropriate, threatening, offensive, or harmful.
 
 ## Scope
 
@@ -34,7 +34,7 @@ This Code of Conduct applies within all repository spaces (issues, pull requests
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported directly to `@Piotrunius` via GitHub. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported directly to [@Piotrunius](https://github.com/Piotrunius) at [contact@piotrunius.dev](mailto:contact@piotrunius.dev). All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

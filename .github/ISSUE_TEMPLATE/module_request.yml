@@ -1,5 +1,5 @@
-name: Module or Feature Request
-description: Propose a new update module or well-scoped CLI improvement
+name: New Module Request
+description: Propose a new package manager or update integration
 labels: ["enhancement"]
 body:
   - type: markdown
@@ -10,22 +10,33 @@ body:
         - Tools already updated cleanly by OS package managers (`dnf`, `apt`, `pacman`, `brew`) or requiring app-specific patches do not get standalone modules.
         - New modules need a non-interactive upgrade command and a clean check for active targets so unused tools stay `[No Targets]` or `[Not Installed]`.
 
+  - type: input
+    id: tool
+    attributes:
+      label: Package Manager or Tool
+      description: Name and link to the tool's repository or homepage.
+      placeholder: "e.g. mytool (https://example.com/mytool)"
+    validations:
+      required: true
+
   - type: textarea
     id: summary
     attributes:
-      label: What would you like to add?
-      description: Describe the package manager, tool, or CLI improvement and why it belongs in SystemUpdater.
+      label: Why should this be added?
+      description: Explain why a dedicated module makes sense instead of relying on an OS package manager or `[commands]` in `config.toml`.
     validations:
       required: true
 
   - type: textarea
     id: commands
     attributes:
-      label: Detection and Update Commands (for new modules)
+      label: Detection and Update Commands
       description: How does SystemUpdater detect active targets, and what non-interactive command runs the upgrade?
       placeholder: |
         Detect targets: which mytool && mytool list --quiet
         Update: mytool upgrade --yes
+    validations:
+      required: true
 
   - type: checkboxes
     id: platforms
@@ -40,10 +51,11 @@ body:
     attributes:
       label: Requires sudo?
       options:
-        - No
-        - Yes
+        - Not required
+        - Required (system / privileged)
         - Depends on installation
-        - Not applicable (non-module feature)
+    validations:
+      required: true
 
   - type: textarea
     id: sample_output

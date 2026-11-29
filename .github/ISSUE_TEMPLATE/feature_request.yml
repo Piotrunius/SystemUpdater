@@ -1,0 +1,43 @@
+name: Feature Request
+description: Suggest a CLI, terminal UI, configuration, or web portal improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep `.github/CONTRIBUTING.md` design constraints in mind before proposing changes: SystemUpdater stays Python 3.11+ standard-library-only and intentionally excludes `--dry-run`, `--json`, `--doctor`, and `--cleanup`.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI / Core
+        - Terminal UI / History
+        - Config / Completions / Notifications
+        - Web Portal / ConfigBuilder
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Gap
+      description: What problem does this solve or what friction did you run into?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior
+      description: Describe how it should work from a user perspective.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Examples or Alternatives (optional)
+      description: Include sample CLI flags, terminal output, or `config.toml` snippets if relevant.

@@ -1,6 +1,6 @@
 # Security Policy
 
-SystemUpdater drives system package managers with `sudo`, invokes external CLI tools, and stores local run logs, so security issues around privilege handling, command execution, and secret hygiene are taken seriously.
+SystemUpdater invokes system package managers with `sudo`, executes external CLI tools, and stores local run logs, so security issues around privilege handling, command execution, and secret hygiene are treated carefully.
 
 ## Supported Versions
 
@@ -13,36 +13,52 @@ Security fixes land on `main` and ship in the next tagged release. Older point r
 
 ## Reporting a Vulnerability
 
-Please do **not** open a public GitHub issue for security bugs.
+> [!CAUTION]
+> Please do **not** open a public GitHub issue, pull request, or discussion for security vulnerabilities.
 
-Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/Piotrunius/SystemUpdater/security/advisories/new) and include:
+Report issues privately through [GitHub Security Advisories](https://github.com/Piotrunius/SystemUpdater/security/advisories/new) or directly by email at [contact@piotrunius.dev](mailto:contact@piotrunius.dev), including:
 
-- The affected file, module, or workflow.
-- Clear reproduction steps or a minimal proof of concept.
+- Affected file, module, or workflow.
+- Reproduction steps or a minimal proof of concept.
 - Expected security impact.
 
-SystemUpdater is maintained by a single developer (`@Piotrunius`), so advisories are reviewed on a best-effort basis with the goal of coordinating a fix before any public disclosure.
+SystemUpdater is maintained solo by [@Piotrunius](https://github.com/Piotrunius). Advisories are reviewed on a best-effort basis with the goal of coordinating a fix before public disclosure.
 
 ## Scope
 
 ### In scope
 
-- **Privilege handling:** Unintended root execution, bypassing `--no-sudo`, or breaking `--reboot` zero-failure gating in `sudo.py`, `main.py`, `reboot.py`, or `modules/`.
+- **Privilege handling:** Unintended root execution, bypassing `--no-sudo`, or breaking `--reboot` zero-failure gating in [`sudo.py`](../sudo.py), [`main.py`](../main.py), [`reboot.py`](../reboot.py), or [`modules/`](../modules).
 - **Command execution and injection:** Unsafe shell interpolation or argument handling triggered by package names, repository metadata, config paths, or external CLI output.
-- **Secret exposure:** Credentials, API tokens, or private keys bypassing `redaction.py` or `sensitive_output=True` withholding in `history_store.py`.
+- **Secret exposure:** Credentials, API tokens, or private keys bypassing [`redaction.py`](../redaction.py) or `sensitive_output=True` withholding in [`history_store.py`](../history_store.py).
 - **Terminal escape injection:** Unsanitized ANSI or control sequences surviving captured command output or replayed history logs.
 - **Local state safety:** Insecure permissions, symlink traversal, or lock/stamp races across history JSON files, single-instance `flock` locks, or the Snapper cooldown stamp.
-- **Release supply chain:** Issues in `.github/workflows/` or automated `Piotrunius/homebrew-tap` formula updates.
+- **Release supply chain:** Issues in [the workflows directory](workflows) or automated `Piotrunius/homebrew-tap` formula updates.
 
 ### Out of scope
 
-- Arbitrary commands explicitly defined by the user in `config.toml` under `[pre_commands]`, `[commands]`, `[post_commands]`, or `[git].repos`. Those run with the user's configured permissions by design.
+> [!NOTE]
+> Arbitrary shell commands configured by the user in `config.toml` under `[pre_commands]`, `[commands]`, `[post_commands]`, or `[git].repos` run with the user's configured permissions by design and are out of scope.
+
 - Vulnerabilities inside third-party tools and package managers (`dnf`, `apt`, `brew`, `flatpak`, `docker`, etc.) invoked by SystemUpdater.
 
 ## Security Design Controls
 
-- **Zero Python runtime dependencies:** Core CLI code runs strictly on the Python 3.11+ standard library.
-- **Scoped sudo lifecycle (`sudo.py`):** Prompts once upfront via `sudo -v` only when an active selected module sets `requires_sudo = True`, keeps credentials alive with a 50-second `sudo -n -v` background keeper torn down cleanly on `SIGINT`, `SIGTERM`, and exit, honors `--no-sudo`, and refuses to run Homebrew as root on macOS.
-- **Non-interactive gated reboots:** `--reboot` runs non-interactive `systemctl reboot` (or macOS restart) only after the summary and history are flushed and only if zero modules failed during the run.
-- **Process isolation and locking:** A single-instance `flock` lock prevents overlapping runs from racing package manager locks. Subprocesses execute in isolated POSIX sessions (`start_new_session=True`) so timeouts and interrupts terminate entire child process trees (`os.killpg`).
-- **Private, redacted run logs (`history_store.py`, `redaction.py`):** Saved under `${XDG_STATE_HOME:-~/.local/state}/sysupdate/history/` with `0700` directory and `0600` file permissions, 30-run retention, output size caps, ANSI control stripping on display, `[output withheld]` for sensitive probes (e.g. `gh auth token`), and multi-layer redaction covering PEM/OpenSSH private keys, `Authorization` headers, credentials in URIs, developer ecosystem tokens, and sensitive flags or environment variables.
+| Control                  | Component                                                                    | Protection                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime minimalism       | Core CLI ([`main.py`](../main.py))                                           | Python 3.11+ standard library only; zero third-party PyPI runtime dependencies                                                                                                                 |
+| Scoped sudo              | [`sudo.py`](../sudo.py)                                                      | Prompts once upfront (`sudo -v`) only if active modules require it, keeps alive via 50s `sudo -n -v`, tears down on <kbd>Ctrl</kbd>+<kbd>C</kbd>, honors `--no-sudo`, blocks macOS root `brew` |
+| Gated reboots            | [`reboot.py`](../reboot.py)                                                  | Runs non-interactive reboot only after summary/history flush and only when zero modules failed                                                                                                 |
+| Process & lock isolation | [`main.py`](../main.py), [`modules/base.py`](../modules/base.py)             | Single-instance `flock` lock prevents overlapping package-manager runs; subprocesses run in isolated POSIX sessions (`os.killpg` on timeout or interrupt)                                      |
+| Private history          | [`history_store.py`](../history_store.py), [`redaction.py`](../redaction.py) | Stored under `${XDG_STATE_HOME:-~/.local/state}/sysupdate/history/` with `0700`/`0600` permissions, 30-run retention, output size caps, and automatic secret redaction                         |
+
+<details>
+<summary>Redaction and sanitization rules enforced by <code>redaction.py</code></summary>
+
+- **Sensitive command withholding:** Commands marked `sensitive_output=True` (such as `gh auth token`) never persist stdout/stderr and record `[output withheld]` instead.
+- **Private keys:** Strips PEM and OpenSSH private key blocks.
+- **HTTP credentials & URIs:** Redacts `Authorization` / `Proxy-Authorization` headers (Basic and Bearer) and credentials embedded in any URI scheme (`https://`, `git://`, `ssh://`, etc.).
+- **Ecosystem tokens & secrets:** Redacts GitHub PATs, GitLab tokens, Slack tokens, AWS Access Keys, OpenAI/Anthropic/HuggingFace keys, PyPI/npm tokens, and sensitive CLI flags or variable assignments (`--password`, `token=`, `"apiKey":`, etc.).
+- **Control-sequence stripping:** Strips ANSI and terminal escape sequences from captured output before saving or replaying logs.
+
+</details>
