@@ -5,15 +5,19 @@ on:
     branches:
       - main
     paths-ignore:
-      - README.md
-      - .gitignore
+      - "**/*.md"
+      - "LICENSE"
+      - ".gitignore"
+      - ".prettierignore"
       - ".github/**"
+      - ".agents/**"
       - "tests/**"
       - "assets/**"
       - "web/**"
-      - ".agents/**"
-      - ".prettierignore"
+      - "scripts/**"
       - "check.sh"
+      - "pyproject.toml"
+      - "pytest.ini"
 
 permissions:
   contents: write
