@@ -21,6 +21,18 @@ Before system package updates, it can create a system snapshot through Snapper o
 - Keeps a clean Git checkout updated automatically; Homebrew installations are updated by Homebrew.
 - Uses the Python standard library; no Python packages need to be installed.
 
+```mermaid
+flowchart LR
+    A["Single-instance lock"] --> B["Pre-flight checks"]
+    B --> C["Sudo keeper (if needed)"]
+    C --> D["Snapshot (cooldown)"]
+    D --> E["Active modules"]
+    E --> F["Summary & redacted history"]
+    F --> G{"Reboot needed & 0 errors?"}
+    G -- "Yes (--reboot)" --> H["Non-interactive reboot"]
+    G -- "No / report only" --> I["Exit cleanly"]
+```
+
 ## Supported update sources
 
 Availability depends on the operating system and tools installed on the machine. Run `sysupdate --list` to see which modules are available on your system.
@@ -35,6 +47,9 @@ Availability depends on the operating system and tools installed on the machine.
 | Editors and extensions       | Neovim, Micro, Helix, VS Code, Cursor, VSCodium, Tmux plugins, GitHub CLI extensions, Agent Skills, Antigravity                       |
 | User configuration           | Chezmoi, Yadm, configured Git repositories, custom pre/update/post commands                                                           |
 
+> [!TIP]
+> Browse the full searchable module catalog and per-module CLI keys on the [online documentation page](https://piotrunius.github.io/SystemUpdater/docs/), or run `sysupdate --list` locally.
+
 ## Requirements
 
 - Linux or macOS
@@ -46,23 +61,8 @@ SystemUpdater does not install the underlying package managers. Some modules nee
 
 ## Install
 
-Choose one method. Installing both can make the command selected by your `PATH` ambiguous.
-
-### Git checkout
-
-```bash
-git clone https://github.com/Piotrunius/SystemUpdater.git ~/.local/share/sysupdate
-cd ~/.local/share/sysupdate
-./install.sh
-```
-
-The installer links `~/.local/bin/sysupdate` to the checkout and creates `${XDG_CONFIG_HOME:-~/.config}/sysupdate/config.toml` from the example configuration if no config exists. Add `~/.local/bin` to your `PATH` if needed:
-
-```bash
-export PATH="${HOME}/.local/bin:${PATH}"
-```
-
-On normal runs, a clean checkout can fast-forward from its configured upstream. Local changes are preserved; self-update is skipped when the working tree is dirty.
+> [!NOTE]
+> Choose **one** installation method below. Installing both Homebrew and Git checkout side by side can make the `sysupdate` binary selected by your `PATH` ambiguous.
 
 ### Homebrew
 
@@ -76,27 +76,63 @@ brew install systemupdater
 
 (Alternatively, as a single one-liner):
 
-```bash
+```sh
 brew tap Piotrunius/tap && brew trust Piotrunius/tap && brew install systemupdater
 ```
 
 Update the Homebrew-managed installation with:
 
-```bash
+```sh
 brew update && brew upgrade systemupdater
 ```
 
 Homebrew installations do not use the Git self-updater. The regular `sysupdate` command may also update SystemUpdater through the Homebrew module.
 
-### Optional alias
+### Git checkout
 
-Add an alias to `~/.bashrc` or `~/.zshrc` if you prefer a shorter command:
+```bash
+git clone https://github.com/Piotrunius/SystemUpdater.git ~/.local/share/sysupdate
+cd ~/.local/share/sysupdate
+./install.sh
+```
+
+The installer links `~/.local/bin/sysupdate` to the checkout and creates `${XDG_CONFIG_HOME:-~/.config}/sysupdate/config.toml` from [`config.example.toml`](config.example.toml) if no config exists.
+
+On normal runs, a clean checkout can fast-forward from its configured upstream. Local changes are preserved; self-update is skipped when the working tree is dirty.
+
+<details>
+<summary>Optional PATH setup and shell alias</summary>
+
+Add `~/.local/bin` to your `PATH` in `~/.bashrc` or `~/.zshrc` if needed:
+
+```bash
+export PATH="${HOME}/.local/bin:${PATH}"
+```
+
+Add an alias if you prefer a shorter command:
 
 ```bash
 alias update="sysupdate"
 ```
 
+</details>
+
 ## Usage
+
+### Common commands
+
+```bash
+sysupdate                        # Run all active modules for this system
+sysupdate --only dnf,brew        # Run specific modules or aliases only
+sysupdate -c dev                 # Update a single category (system, containers, dev, gaming)
+sysupdate --no-sudo              # Skip privileged modules without prompting for sudo
+sysupdate --retry-failed         # Re-run only modules that failed in the latest recorded run
+sysupdate --last                 # Inspect logs and statuses from the most recent run
+sysupdate --reboot               # Reboot automatically after summary/history if required
+```
+
+<details>
+<summary>Full CLI option reference</summary>
 
 | Option                                      | Description                                                                        |
 | ------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -126,6 +162,8 @@ alias update="sysupdate"
 | `--last`                                    | Show the saved details for the most recent run                                     |
 
 Use `sysupdate --help` for the options supported by the installed version.
+
+</details>
 
 ### Shell completion
 
@@ -171,7 +209,13 @@ Pass `-v` or `--verbose` to inspect real-time command output, repository syncs, 
 
 ## Configuration
 
-The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/config.toml`. If `XDG_CONFIG_HOME` is unset, empty, or relative, SystemUpdater uses `$HOME/.config`. The installer creates the file from [`config.example.toml`](config.example.toml) only if it does not already exist.
+The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/config.toml`[^1]. The installer creates the file from [`config.example.toml`](config.example.toml) only if it does not already exist.
+
+> [!TIP]
+> Prefer not to write TOML by hand? Generate a ready-to-paste config interactively in the [Config Builder](https://piotrunius.github.io/SystemUpdater/config/).
+
+<details>
+<summary>Full <code>config.example.toml</code> reference</summary>
 
 ```toml
 [misc]
@@ -248,17 +292,26 @@ The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/c
 # "Refresh desktop database" = "update-desktop-database ~/.local/share/applications"
 ```
 
-The `[commands]`, `[pre_commands]`, and `[post_commands]` tables accept a display name mapped to a shell command. Review custom commands carefully: they run with the permissions available to the `sysupdate` process.
+</details>
+
+> [!WARNING]
+> `[commands]`, `[pre_commands]`, and `[post_commands]` map display names directly to shell commands and run with the permissions available to the `sysupdate` process. Review custom entries carefully.
 
 ## Reboot handling
 
-SystemUpdater intelligently detects reboot requirements from system core packages, firmware updates, and host OS markers. Reboot detection is strictly scoped to host system components (`System Core` and `Firmware`); userland package managers and application runtimes (such as Homebrew, Flatpak, npm, or Docker) never trigger machine restart requirements.
+> [!IMPORTANT]
+> Reboot detection is strictly scoped to host system components (`System Core` and `Firmware`). Userland package managers and runtimes (`brew`, `flatpak`, `npm`, `pip`, `docker`, etc.) never trigger machine restart requirements, even when upgrading packages with system names.
 
-Detection leverages dynamic native OS tooling where available (such as DNF `needs-restarting -r`, openSUSE reboot markers, Debian/Ubuntu `/run/reboot-required` with `/run/reboot-required.pkgs`, and running kernel module validation) alongside core package pattern matching. When a component requires a reboot, it receives a distinct blue `[^]` marker in the live step output, run history, and `--show-log` views. A dedicated `── Reboot ──` section is displayed directly below the update summary detailing the exact components or packages that triggered the restart. `--reboot` requests a non-interactive `systemctl reboot` (or macOS restart) only when a reboot is required. The summary and run history are written before the reboot is requested. Without `--reboot`, the requirement is clearly reported and the machine is left running.
+Detection leverages dynamic native OS tooling where available (`dnf needs-restarting -r`, openSUSE reboot markers, Debian/Ubuntu `/run/reboot-required` and `/run/reboot-required.pkgs`, running kernel module validation, and `fwupdmgr`) alongside core package pattern matching. When a host component requires a restart, it gets a blue `[^]` marker across live output, run history, and `--show-log` views, plus a dedicated `── Reboot ──` section below the summary. `--reboot` runs non-interactive `systemctl reboot` (or macOS restart) only after summary and history are flushed and only if zero modules failed; without `--reboot`, the requirement is reported and the machine stays running.
 
 ## Run history
 
-Run history is stored under `~/.local/state/sysupdate/history/`, or `$XDG_STATE_HOME/sysupdate/history/` when set. The last 30 runs are retained with private file permissions (`0700` directory, `0600` files). Captured command output and logs are automatically sanitized with comprehensive multi-layer redaction:
+Run history is stored under `~/.local/state/sysupdate/history/`, or `$XDG_STATE_HOME/sysupdate/history/` when set, retaining the last 30 runs with private permissions (`0700` directory, `0600` files). `sysupdate --history` lists saved runs, `sysupdate --last` opens the latest run log directly, and `sysupdate --show-log RUN_ID` inspects any saved run.
+
+<details>
+<summary>Automatic secret redaction layers in captured logs</summary>
+
+All command output and arguments stored on disk pass through [`redaction.py`](redaction.py) (plus sensitive probes marked with `[output withheld]`):
 
 - PEM and OpenSSH private key blocks
 - HTTP `Authorization` and `Proxy-Authorization` headers (including Basic auth and Bearer tokens)
@@ -266,25 +319,27 @@ Run history is stored under `~/.local/state/sysupdate/history/`, or `$XDG_STATE_
 - Developer ecosystem tokens (GitHub PATs, GitLab tokens, Slack, AWS Access Keys, OpenAI/Anthropic/HuggingFace API keys, PyPI, and npm tokens)
 - Quoted and unquoted sensitive flags and environment variable assignments (`--password`, `token=`, `"apiKey":`, etc.)
 
-`sysupdate --history` lists saved runs. Use `sysupdate --last` to inspect the most recent run directly, or pass a run ID with `sysupdate --show-log RUN_ID` to inspect module statuses, commands, exit codes, and captured output. Warning details are included in the relevant module output.
+</details>
 
 ## Development
 
-The project has no third-party Python runtime dependencies. A unified verification script checks shell formatting, Python linting, typing, Prettier formatting, web portal compilation, and unit tests:
+SystemUpdater has zero third-party Python runtime dependencies. Run [`check.sh`](check.sh) to verify shell scripts, Python linting, formatting, typing, web portal checks, and unit tests:
 
 ```bash
 ./check.sh       # Run full quality and test suite
 ./check.sh -f    # Automatically format and fix issues
 ```
 
-You can also run pytest directly:
+You can also run unit tests directly:
 
 ```bash
 python3 -m pytest
 ```
 
-The application entry point is `main.py`; update integrations live in `modules/`, and shared configuration, history, privilege, and terminal UI code live in the project root. The web documentation portal and interactive configuration builder live under `web/`.
+The CLI entry point is [`main.py`](main.py), update integrations live in [`modules/`](modules), and the web documentation portal and ConfigBuilder live in [`web/`](web). See [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a module PR, [SECURITY.md](.github/SECURITY.md) for reporting vulnerabilities, and [ACCESSIBILITY.md](.github/ACCESSIBILITY.md) for CLI and web accessibility details.
 
 ## License
 
-SystemUpdater is released under the [MIT License](LICENSE).
+SystemUpdater is maintained by [@Piotrunius](https://github.com/Piotrunius) and released under the [MIT License](LICENSE).
+
+[^1]: If `XDG_CONFIG_HOME` is unset, empty, or relative, SystemUpdater falls back to `$HOME/.config`.
