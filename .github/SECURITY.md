@@ -28,12 +28,12 @@ SystemUpdater is maintained solo by [@Piotrunius](https://github.com/Piotrunius)
 
 ### In scope
 
-- **Privilege handling:** Unintended root execution, bypassing `--no-sudo`, or breaking `--reboot` zero-failure gating in [`sudo.py`](../sudo.py), [`main.py`](../main.py), [`reboot.py`](../reboot.py), or [`modules/`](../modules).
+- **Privilege handling:** Unintended root execution, bypassing `--no-sudo`, or breaking `--reboot` zero-failure gating in [`sudo.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/sudo.py), [`main.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/main.py), [`reboot.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/reboot.py), or [`modules/`](https://github.com/Piotrunius/SystemUpdater/tree/main/modules).
 - **Command execution and injection:** Unsafe shell interpolation or argument handling triggered by package names, repository metadata, config paths, or external CLI output.
-- **Secret exposure:** Credentials, API tokens, or private keys bypassing [`redaction.py`](../redaction.py) or `sensitive_output=True` withholding in [`history_store.py`](../history_store.py).
+- **Secret exposure:** Credentials, API tokens, or private keys bypassing [`redaction.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/redaction.py) or `sensitive_output=True` withholding in [`history_store.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/history_store.py).
 - **Terminal escape injection:** Unsanitized ANSI or control sequences surviving captured command output or replayed history logs.
 - **Local state safety:** Insecure permissions, symlink traversal, or lock/stamp races across history JSON files, single-instance `flock` locks, or the Snapper cooldown stamp.
-- **Release supply chain:** Issues in [the workflows directory](workflows) or automated `Piotrunius/homebrew-tap` formula updates.
+- **Release supply chain:** Issues in [the workflows directory](https://github.com/Piotrunius/SystemUpdater/tree/main/.github/workflows) or automated `Piotrunius/homebrew-tap` formula updates.
 
 ### Out of scope
 
@@ -44,13 +44,13 @@ SystemUpdater is maintained solo by [@Piotrunius](https://github.com/Piotrunius)
 
 ## Security Design Controls
 
-| Control                  | Component                                                                    | Protection                                                                                                                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime minimalism       | Core CLI ([`main.py`](../main.py))                                           | Python 3.11+ standard library only; zero third-party PyPI runtime dependencies                                                                                                                 |
-| Scoped sudo              | [`sudo.py`](../sudo.py)                                                      | Prompts once upfront (`sudo -v`) only if active modules require it, keeps alive via 50s `sudo -n -v`, tears down on <kbd>Ctrl</kbd>+<kbd>C</kbd>, honors `--no-sudo`, blocks macOS root `brew` |
-| Gated reboots            | [`reboot.py`](../reboot.py)                                                  | Runs non-interactive reboot only after summary/history flush and only when zero modules failed                                                                                                 |
-| Process & lock isolation | [`main.py`](../main.py), [`modules/base.py`](../modules/base.py)             | Single-instance `flock` lock prevents overlapping package-manager runs; subprocesses run in isolated POSIX sessions (`os.killpg` on timeout or interrupt)                                      |
-| Private history          | [`history_store.py`](../history_store.py), [`redaction.py`](../redaction.py) | Stored under `${XDG_STATE_HOME:-~/.local/state}/sysupdate/history/` with `0700`/`0600` permissions, 30-run retention, output size caps, and automatic secret redaction                         |
+| Control                  | Component                                                                                                                                                                          | Protection                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime minimalism       | Core CLI ([`main.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/main.py))                                                                                              | Python 3.11+ standard library only; zero third-party PyPI runtime dependencies                                                                                                                 |
+| Scoped sudo              | [`sudo.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/sudo.py)                                                                                                         | Prompts once upfront (`sudo -v`) only if active modules require it, keeps alive via 50s `sudo -n -v`, tears down on <kbd>Ctrl</kbd>+<kbd>C</kbd>, honors `--no-sudo`, blocks macOS root `brew` |
+| Gated reboots            | [`reboot.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/reboot.py)                                                                                                     | Runs non-interactive reboot only after summary/history flush and only when zero modules failed                                                                                                 |
+| Process & lock isolation | [`main.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/main.py), [`modules/base.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/modules/base.py)             | Single-instance `flock` lock prevents overlapping package-manager runs; subprocesses run in isolated POSIX sessions (`os.killpg` on timeout or interrupt)                                      |
+| Private history          | [`history_store.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/history_store.py), [`redaction.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/redaction.py) | Stored under `${XDG_STATE_HOME:-~/.local/state}/sysupdate/history/` with `0700`/`0600` permissions, 30-run retention, output size caps, and automatic secret redaction                         |
 
 <details>
 <summary>Redaction and sanitization rules enforced by <code>redaction.py</code></summary>

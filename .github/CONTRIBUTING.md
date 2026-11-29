@@ -12,7 +12,7 @@ This project is maintained solo by [@Piotrunius](https://github.com/Piotrunius) 
 Many conventions in this repository come from running `sysupdate` daily and removing features that proved noisy or brittle. Keeping them in mind prevents wasted work on pull requests that will not be merged:
 
 - **Zero external Python dependencies:** Core CLI code runs strictly on the Python 3.11+ stdlib so `sysupdate` works out of the box even on systems with PEP 668 externally-managed Python or without virtual environments.
-- **Non-interactive execution:** Commands must never hang waiting for prompts or expired `sudo` credentials ([`sudo.py`](../sudo.py) keeps credentials alive up front, and subprocesses run in isolated sessions with timeouts).
+- **Non-interactive execution:** Commands must never hang waiting for prompts or expired `sudo` credentials ([`sudo.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/sudo.py) keeps credentials alive up front, and subprocesses run in isolated sessions with timeouts).
 - **Activity-driven progress only:** Live spinners tick on real subprocess output rather than synthetic timers, and internal availability checks pass `read_only=True` so they stay hidden even under `-v`.
 - **Package names only in `details`:** Modules return clean package or toolchain names, never version strings or arrows, and never spawn extra commands solely to query versions:
 
@@ -21,7 +21,7 @@ Many conventions in this repository come from running `sysupdate` daily and remo
 + StepResult("ok", "updated", details=["curl", "git"])
 ```
 
-- **Scoped host-only reboots:** Only `System Core` and `Firmware` modules may mark a machine for reboot. Userland tools (`brew`, `flatpak`, `npm`, `pip`, `docker`, etc.) never trigger host restarts even when upgrading formulas with system names like `systemd`. Reboot requirements belong in the blue `[^]` Reboot section ([`reboot.py`](../reboot.py)), never inside `Warnings`.
+- **Scoped host-only reboots:** Only `System Core` and `Firmware` modules may mark a machine for reboot. Userland tools (`brew`, `flatpak`, `npm`, `pip`, `docker`, etc.) never trigger host restarts even when upgrading formulas with system names like `systemd`. Reboot requirements belong in the blue `[^]` Reboot section ([`reboot.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/reboot.py)), never inside `Warnings`.
 - **Strict English, zero emojis:** Code, comments, UI labels, commit messages, and web copy use plain English without decorative emojis or conversational filler.
 
 ### Features Deliberately Excluded
@@ -35,24 +35,24 @@ Many conventions in this repository come from running `sysupdate` daily and remo
 <details>
 <summary>Expand directory and module overview</summary>
 
-| File / Directory                                              | Role                                                                   |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`main.py`](../main.py)                                       | CLI entry point, single-instance locking, execution orchestration      |
-| [`config.py`](../config.py)                                   | TOML configuration loader and key validation                           |
-| [`cli_spec.py`](../cli_spec.py)                               | Shared CLI flags, aliases, and category definitions                    |
-| [`completions.py`](../completions.py)                         | Bash, Zsh, and Fish shell completion generators                        |
-| [`ui.py`](../ui.py)                                           | Terminal UI, activity spinner, summary renderer, warning extraction    |
-| [`colors.py`](../colors.py)                                   | Fixed ANSI palette and `NO_COLOR` detection                            |
-| [`history_store.py`](../history_store.py)                     | Private JSON run history, `--last`, and `--show-log`                   |
-| [`redaction.py`](../redaction.py)                             | Multi-layer token, credential, and URI redaction                       |
-| [`reboot.py`](../reboot.py)                                   | Scoped host reboot detection and package priority scoring              |
-| [`sudo.py`](../sudo.py)                                       | Sudo credential validation and background keeper                       |
-| [`notifications.py`](../notifications.py)                     | Native Linux (`notify-send`) and macOS (`osascript`) completion alerts |
-| [`modules/`](../modules)                                      | Self-contained update integrations (`BaseModule` subclasses)           |
-| [`tests/`](../tests)                                          | Hermetic unit tests using `FakeContext`                                |
-| [`scripts/export_metadata.py`](../scripts/export_metadata.py) | Exports module and config schema metadata to JSON for `web/`           |
-| [`web/`](../web)                                              | Next.js documentation portal and interactive ConfigBuilder             |
-| [`check.sh`](../check.sh)                                     | Unified formatter, linter, typechecker, web build, and test runner     |
+| File / Directory                                                                                                 | Role                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`main.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/main.py)                                       | CLI entry point, single-instance locking, execution orchestration      |
+| [`config.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/config.py)                                   | TOML configuration loader and key validation                           |
+| [`cli_spec.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/cli_spec.py)                               | Shared CLI flags, aliases, and category definitions                    |
+| [`completions.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/completions.py)                         | Bash, Zsh, and Fish shell completion generators                        |
+| [`ui.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/ui.py)                                           | Terminal UI, activity spinner, summary renderer, warning extraction    |
+| [`colors.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/colors.py)                                   | Fixed ANSI palette and `NO_COLOR` detection                            |
+| [`history_store.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/history_store.py)                     | Private JSON run history, `--last`, and `--show-log`                   |
+| [`redaction.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/redaction.py)                             | Multi-layer token, credential, and URI redaction                       |
+| [`reboot.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/reboot.py)                                   | Scoped host reboot detection and package priority scoring              |
+| [`sudo.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/sudo.py)                                       | Sudo credential validation and background keeper                       |
+| [`notifications.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/notifications.py)                     | Native Linux (`notify-send`) and macOS (`osascript`) completion alerts |
+| [`modules/`](https://github.com/Piotrunius/SystemUpdater/tree/main/modules)                                      | Self-contained update integrations (`BaseModule` subclasses)           |
+| [`tests/`](https://github.com/Piotrunius/SystemUpdater/tree/main/tests)                                          | Hermetic unit tests using `FakeContext`                                |
+| [`scripts/export_metadata.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/scripts/export_metadata.py) | Exports module and config schema metadata to JSON for `web/`           |
+| [`web/`](https://github.com/Piotrunius/SystemUpdater/tree/main/web)                                              | Next.js documentation portal and interactive ConfigBuilder             |
+| [`check.sh`](https://github.com/Piotrunius/SystemUpdater/blob/main/check.sh)                                     | Unified formatter, linter, typechecker, web build, and test runner     |
 
 </details>
 
@@ -77,9 +77,9 @@ python3 -m pytest -q
 > python3 main.py --only <module_key> -v --no-snapshot --no-history --no-self-update
 > ```
 
-[`check.sh`](../check.sh) runs `shfmt`, `shellcheck`, `ruff check`, `ruff format`, `basedpyright`, `prettier`, ESLint, `tsc --noEmit`, `next build`, and `pytest`. If your change only touches Python modules and tests, `pytest`, `ruff`, and `basedpyright` cover the CLI path, though running the full `./check.sh` before opening a PR is recommended.
+[`check.sh`](https://github.com/Piotrunius/SystemUpdater/blob/main/check.sh) runs `shfmt`, `shellcheck`, `ruff check`, `ruff format`, `basedpyright`, `prettier`, ESLint, `tsc --noEmit`, `next build`, and `pytest`. If your change only touches Python modules and tests, `pytest`, `ruff`, and `basedpyright` cover the CLI path, though running the full `./check.sh` before opening a PR is recommended.
 
-If you edit [`web/`](../web), preview it locally with Bun (`predev` automatically regenerates [`generated-metadata.json`](../web/src/data/generated-metadata.json)):
+If you edit [`web/`](https://github.com/Piotrunius/SystemUpdater/tree/main/web), preview it locally with Bun (`predev` automatically regenerates [`generated-metadata.json`](https://github.com/Piotrunius/SystemUpdater/blob/main/web/src/data/generated-metadata.json)):
 
 ```bash
 bun run --cwd web dev
@@ -87,7 +87,7 @@ bun run --cwd web dev
 
 ## Writing or Updating a Module
 
-Every update integration lives under [`modules/`](../modules) and subclasses `BaseModule` from [`modules/base.py`](../modules/base.py). Modules distinguish installed vs. actively configured tools via `availability_status()` so unused tools stay out of regular update runs:
+Every update integration lives under [`modules/`](https://github.com/Piotrunius/SystemUpdater/tree/main/modules) and subclasses `BaseModule` from [`modules/base.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/modules/base.py). Modules distinguish installed vs. actively configured tools via `availability_status()` so unused tools stay out of regular update runs:
 
 ```mermaid
 flowchart LR
@@ -144,18 +144,18 @@ Keep these module conventions in mind:
 - **Respect GitHub API limits:** Modules that hit unauthenticated GitHub releases should call `check_github_api()` first so rate limits degrade to a clean warning instead of HTTP 403 traces.
 - **Protect credentials:** Pass `sensitive_output=True` to `ctx.run_cmd()` on any command that emits tokens or secrets so its captured output is stored as `[output withheld]`.
 - **Keep labels concise:** Module `name` must not repeat `unit_name` (e.g. `Firmware`, not `Device Firmware`; `Agents`, not `Agent Skills`).
-- **Keep tests fast and offline:** Mock commands via `FakeContext` in [`tests/`](../tests) instead of invoking real package managers or live network calls.
+- **Keep tests fast and offline:** Mock commands via `FakeContext` in [`tests/`](https://github.com/Piotrunius/SystemUpdater/tree/main/tests) instead of invoking real package managers or live network calls.
 
-Checklist when adding a new module:
+Steps when adding a new module:
 
-- [ ] Register it in [`modules/__init__.py`](../modules/__init__.py) (and update [`history_store.py`](../history_store.py) or [`cli_spec.py`](../cli_spec.py) if adding a category or CLI alias).
-- [ ] Add hermetic unit tests in [`tests/`](../tests).
-- [ ] Regenerate portal metadata with `python3 scripts/export_metadata.py web/src/data/generated-metadata.json`.
-- [ ] Update [`README.md`](../README.md) and [`config.example.toml`](../config.example.toml) if new keys or categories were added.
+1. Register it in [`modules/__init__.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/modules/__init__.py) (and update [`history_store.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/history_store.py) or [`cli_spec.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/cli_spec.py) if adding a category or CLI alias).
+2. Add hermetic unit tests in [`tests/`](https://github.com/Piotrunius/SystemUpdater/tree/main/tests).
+3. Regenerate portal metadata with `python3 scripts/export_metadata.py web/src/data/generated-metadata.json`.
+4. Update [`README.md`](https://github.com/Piotrunius/SystemUpdater/blob/main/README.md) and [`config.example.toml`](https://github.com/Piotrunius/SystemUpdater/blob/main/config.example.toml) if new keys or categories were added.
 
 ## Terminal UI Conventions
 
-Status markers are fixed in [`colors.py`](../colors.py) (`[` and `]` are always dim):
+Status markers are fixed in [`colors.py`](https://github.com/Piotrunius/SystemUpdater/blob/main/colors.py) (`[` and `]` are always dim):
 
 | Marker | Meaning                                            |
 | :----: | -------------------------------------------------- |
@@ -171,7 +171,7 @@ Section headers use cyan dividers (`── <Title> ──`) clamped to `min(term
 
 ## Commits and Release Automation
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Keep commit headers and bodies accurate because [the release workflow](workflows/update-homebrew-formula.yml) inspects commits in a push to `main` to bump versions and update the `Piotrunius/homebrew-tap` formula automatically[^1]:
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Keep commit headers and bodies accurate because [the release workflow](https://github.com/Piotrunius/SystemUpdater/blob/main/.github/workflows/update-homebrew-formula.yml) inspects commits in a push to `main` to bump versions and update the `Piotrunius/homebrew-tap` formula automatically[^1]:
 
 | Commit Format                         | SemVer Bump | Changelog Section       |
 | ------------------------------------- | ----------- | ----------------------- |
@@ -189,4 +189,4 @@ command, causing unnecessary failures on Fedora and macOS.
 - Add unit test coverage in tests/test_devtools_modules.py
 ```
 
-[^1]: Changes confined to `paths-ignore` in [the release workflow](workflows/update-homebrew-formula.yml) (documentation, `.github/`, `tests/`, `web/`, and tooling scripts) skip version bumps and releases automatically.
+[^1]: Changes confined to `paths-ignore` in [the release workflow](https://github.com/Piotrunius/SystemUpdater/blob/main/.github/workflows/update-homebrew-formula.yml) (documentation, `.github/`, `tests/`, `web/`, and tooling scripts) skip version bumps and releases automatically.
