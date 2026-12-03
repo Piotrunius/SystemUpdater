@@ -7,15 +7,21 @@ from modules.base import BaseModule, UpdateContext
 from ui import StepResult
 
 _STATUS_PREFIX = "SYSUPDATE_STATUS="
+_DETAIL_PREFIX = "SYSUPDATE_DETAIL="
 
 
 def _parse_status_marker(stdout: str) -> StepResult | None:
-    """Parse optional trailing SYSUPDATE_STATUS= marker from custom command stdout."""
+    """Parse optional trailing SYSUPDATE_STATUS= and SYSUPDATE_DETAIL= markers from stdout."""
     last_value = ""
+    details: list[str] = []
     for line in stdout.splitlines():
         stripped = line.strip()
         if stripped.startswith(_STATUS_PREFIX):
             last_value = stripped[len(_STATUS_PREFIX) :].strip()
+        elif stripped.startswith(_DETAIL_PREFIX):
+            detail = stripped[len(_DETAIL_PREFIX) :].strip()
+            if detail:
+                details.append(detail)
 
     if not last_value:
         return None
@@ -27,13 +33,18 @@ def _parse_status_marker(stdout: str) -> StepResult | None:
     if kind_norm == "unchanged":
         return StepResult("unchanged", message)
     if kind_norm == "ok":
-        return StepResult("ok", message or "Completed")
+        return StepResult("ok", message or "updated", details=details)
     if kind_norm in ("warn", "warning"):
-        return StepResult("warning", message or "Completed with warnings")
+        return StepResult(
+            "warning", message or "Completed with warnings", details=details
+        )
     return None
 
 
 class CustomCommandModule(BaseModule):
+    unit_name = "item"
+    unit_name_plural = "items"
+
     def __init__(
         self,
         name: str,
