@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Documentation & Config Builder
-    url: https://piotrunius.github.io/SystemUpdater/
+    url: https://updater.piotrunius.dev/
     about: Browse supported modules, CLI flags, and generate a config.toml interactively.

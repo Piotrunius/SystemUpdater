@@ -2,7 +2,7 @@
 
 SystemUpdater started as a direct replacement for a multi-tool Topgrade setup on Fedora/Nobara and macOS, with one goal: run one command, keep the terminal output clean, and avoid hanging on prompts or broken external scripts.
 
-This project is maintained solo by [@Piotrunius](https://github.com/Piotrunius) ([contact@piotrunius.dev](mailto:contact@piotrunius.dev)). Bug fixes, parser hardening, unit tests, and well-scoped modules are welcome.
+This project is maintained solo by [@Piotrunius](https://github.com/Piotrunius) ([updater@piotrunius.dev](mailto:updater@piotrunius.dev)). Bug fixes, parser hardening, unit tests, and well-scoped modules are welcome.
 
 > [!IMPORTANT]
 > Core CLI code uses the **Python 3.11+ standard library only** (zero third-party PyPI dependencies). Before building a new module or large feature, open an issue first so we can confirm it fits the project's scope and non-goals.

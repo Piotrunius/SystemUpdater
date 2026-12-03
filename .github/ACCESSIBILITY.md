@@ -16,7 +16,7 @@ SystemUpdater is built to stay readable across terminal emulators, screen reader
 
 ## Web Portal
 
-The documentation portal and interactive ConfigBuilder ([`https://piotrunius.github.io/SystemUpdater/`](https://piotrunius.github.io/SystemUpdater/)) under [`web/`](https://github.com/Piotrunius/SystemUpdater/tree/main/web) use semantic HTML landmarks (`<header>`, `<main>`, `<footer>`), descriptive `aria-label` attributes on icon buttons, keyboard-accessible search and configuration toggles, and high-contrast Inter and JetBrains Mono typography.
+The documentation portal and interactive ConfigBuilder ([`https://updater.piotrunius.dev/`](https://updater.piotrunius.dev/)) under [`web/`](https://github.com/Piotrunius/SystemUpdater/tree/main/web) use semantic HTML landmarks (`<header>`, `<main>`, `<footer>`), descriptive `aria-label` attributes on icon buttons, keyboard-accessible search and configuration toggles, and high-contrast Inter and JetBrains Mono typography.
 
 ## Known Limitations
 
@@ -25,4 +25,4 @@ The documentation portal and interactive ConfigBuilder ([`https://piotrunius.git
 
 ## Reporting Accessibility Barriers
 
-If you encounter an accessibility barrier in either the CLI or the web portal, please open a [GitHub issue](https://github.com/Piotrunius/SystemUpdater/issues/new/choose) or email [contact@piotrunius.dev](mailto:contact@piotrunius.dev) with your terminal/screen reader or browser setup and what failed.
+If you encounter an accessibility barrier in either the CLI or the web portal, please open a [GitHub issue](https://github.com/Piotrunius/SystemUpdater/issues/new/choose) or email [updater@piotrunius.dev](mailto:updater@piotrunius.dev) with your terminal/screen reader or browser setup and what failed.

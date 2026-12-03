@@ -47,7 +47,7 @@ jobs:
       - name: Build Web Application
         working-directory: web
         env:
-          NEXT_PUBLIC_BASE_PATH: "/SystemUpdater"
+          NEXT_PUBLIC_BASE_PATH: ""
         run: bun run build
 
       - name: Setup Pages

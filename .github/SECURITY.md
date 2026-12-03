@@ -16,7 +16,7 @@ Security fixes land on `main` and ship in the next tagged release. Older point r
 > [!CAUTION]
 > Please do **not** open a public GitHub issue, pull request, or discussion for security vulnerabilities.
 
-Report issues privately through [GitHub Security Advisories](https://github.com/Piotrunius/SystemUpdater/security/advisories/new) or directly by email at [contact@piotrunius.dev](mailto:contact@piotrunius.dev), including:
+Report issues privately through [GitHub Security Advisories](https://github.com/Piotrunius/SystemUpdater/security/advisories/new) or directly by email at [security@piotrunius.dev](mailto:security@piotrunius.dev), including:
 
 - Affected file, module, or workflow.
 - Reproduction steps or a minimal proof of concept.

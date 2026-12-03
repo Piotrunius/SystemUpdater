@@ -34,7 +34,7 @@ This Code of Conduct applies within all repository spaces (issues, pull requests
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported directly to [@Piotrunius](https://github.com/Piotrunius) at [contact@piotrunius.dev](mailto:contact@piotrunius.dev). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported directly to [@Piotrunius](https://github.com/Piotrunius) at [updater@piotrunius.dev](mailto:updater@piotrunius.dev). All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

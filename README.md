@@ -48,7 +48,7 @@ Availability depends on the operating system and tools installed on the machine.
 | User configuration           | Chezmoi, Yadm, configured Git repositories, custom pre/update/post commands                                                           |
 
 > [!TIP]
-> Browse the full searchable module catalog and per-module CLI keys on the [online documentation page](https://piotrunius.github.io/SystemUpdater/docs/), or run `sysupdate --list` locally.
+> Browse the full searchable module catalog and per-module CLI keys on the [online documentation page](https://updater.piotrunius.dev/docs/), or run `sysupdate --list` locally.
 
 ## Requirements
 
@@ -212,7 +212,7 @@ Pass `-v` or `--verbose` to inspect real-time command output, repository syncs, 
 The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/config.toml`[^1]. The installer creates the file from [`config.example.toml`](config.example.toml) only if it does not already exist.
 
 > [!TIP]
-> Prefer not to write TOML by hand? Generate a ready-to-paste config interactively in the [Config Builder](https://piotrunius.github.io/SystemUpdater/config/).
+> Prefer not to write TOML by hand? Generate a ready-to-paste config interactively in the [Config Builder](https://updater.piotrunius.dev/config/).
 
 <details>
 <summary>Full <code>config.example.toml</code> reference</summary>
