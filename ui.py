@@ -911,7 +911,6 @@ class UI:
 
 
 SINGLE_ENTITY_NAMES = {
-    "nuvio desktop",
     "oh my zsh",
     "systemupdater",
     "self update",
@@ -928,7 +927,6 @@ SINGLE_ENTITY_NAMES = {
 }
 
 SINGLE_ENTITY_KEYS = {
-    "nuvio",
     "omz",
     "self_update",
     "poetry",

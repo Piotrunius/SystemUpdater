@@ -184,17 +184,6 @@
       "platform": "linux"
     },
     {
-      "key": "nuvio",
-      "name": "Nuvio Desktop",
-      "aliases": [],
-      "category": "Applications & Gaming",
-      "description": "Checks GitHub releases for Nuvio and installs RPM updates",
-      "requires_sudo": true,
-      "unit_name": "package",
-      "unit_name_plural": "packages",
-      "platform": "linux"
-    },
-    {
       "key": "gearlever",
       "name": "Gear Lever",
       "aliases": [],

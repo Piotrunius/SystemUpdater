@@ -53,7 +53,6 @@ LINUX_ONLY_KEYS = {
     "distrobox",
     "gearlever",
     "proton",
-    "nuvio",
     "snap",
 }
 

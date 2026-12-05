@@ -64,7 +64,6 @@ from modules.languages_ext import (
 from modules.macos_update import SoftwareUpdateModule
 from modules.mas import MasModule
 from modules.nobara import RepoSyncModule, SystemPackagesModule
-from modules.nuvio import NuvioModule
 from modules.proton import ProtonPlusModule
 
 # System Protection
@@ -121,7 +120,6 @@ def get_all_modules(cfg: Config | None = None) -> list[BaseModule]:
     modules.extend(
         [
             FlatpakModule(),
-            NuvioModule(),
             GearLeverModule(),
             ProtonPlusModule(),
             DistroboxModule(),

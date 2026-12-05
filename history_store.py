@@ -337,8 +337,6 @@ KNOWN_CATEGORIES: dict[str, str] = {
     "protonplus": "Applications & Gaming",
     "proton": "Applications & Gaming",
     "distrobox": "Applications & Gaming",
-    "nuvio": "Applications & Gaming",
-    "nuvio_desktop": "Applications & Gaming",
     # Containers & Packages
     "brew": "Containers & Packages",
     "homebrew": "Containers & Packages",

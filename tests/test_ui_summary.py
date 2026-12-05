@@ -196,18 +196,16 @@ class SummaryFormattingTests(unittest.TestCase):
         self.assertIn("/Casks/tool.rb:36", summary)
 
     def test_single_entity_module_displays_version_inline_without_sublist(self):
-        # Nuvio Desktop
-        nuvio_res = StepResult(
-            "ok", "updated", details=["0.1.28-alpha -> 0.1.29-alpha"]
-        )
-        out_nuvio = io.StringIO()
-        with contextlib.redirect_stdout(out_nuvio):
+        # Poetry
+        poetry_res = StepResult("ok", "updated", details=["1.8.4 -> 2.0.1"])
+        out_poetry = io.StringIO()
+        with contextlib.redirect_stdout(out_poetry):
             UI(is_interactive=False).print_summary(
-                [{"name": "Nuvio Desktop", "key": "nuvio", "result": nuvio_res}], 1.0
+                [{"name": "Poetry", "key": "poetry", "result": poetry_res}], 1.0
             )
-        plain_nuvio = re.sub(r"\x1b\[[0-9;]*m", "", out_nuvio.getvalue())
-        self.assertIn("• Nuvio Desktop: updated", plain_nuvio)
-        self.assertNotIn("-", plain_nuvio)
+        plain_poetry = re.sub(r"\x1b\[[0-9;]*m", "", out_poetry.getvalue())
+        self.assertIn("• Poetry: updated", plain_poetry)
+        self.assertNotIn("-", plain_poetry)
 
         # Oh My Zsh
         omz_res = StepResult("ok", "updated", details=["60c9a7a -> 9f9b28a"])
