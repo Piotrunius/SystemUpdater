@@ -130,6 +130,14 @@ CLI_FLAGS: list[dict[str, Any]] = [
         "category": "Discovery",
     },
     {
+        "flags": ["--status"],
+        "short": "",
+        "long": "--status",
+        "description": "Inspect the currently running update session",
+        "completion_desc": "Inspect the currently running update session",
+        "category": "Discovery",
+    },
+    {
         "flags": ["--history [COUNT]"],
         "short": "",
         "long": "--history",

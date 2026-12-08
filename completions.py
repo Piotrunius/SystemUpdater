@@ -152,6 +152,7 @@ _sysupdate() {{
         '--config=[Path to custom configuration TOML file]:file:_files -g "*.toml"'
         '--edit-config[Open configuration file in $EDITOR]'
         '(-l --list)'{{-l,--list}}'[List all registered modules and check their availability]'
+        '--status[Inspect the currently running update session]'
         '(-r --reboot --no-reboot)'{{-r,--reboot}}'[Reboot the system after updates if required by any module]'
         '(-r --reboot --no-reboot)--no-reboot[Do not reboot automatically after updates]'
         '--history=[List the most recent update runs]:count:'
@@ -233,6 +234,7 @@ def generate_fish_completion(modules: list[BaseModule]) -> str:
             "complete -c sysupdate -s l -l list -d 'List registered modules"
             " and availability'"
         ),
+        "complete -c sysupdate -l status -d 'Inspect the currently running update session'",
         ("complete -c sysupdate -s r -l reboot -d 'Reboot after updates if required'"),
         (
             "complete -c sysupdate -l no-reboot -d 'Do not reboot automatically after updates'"

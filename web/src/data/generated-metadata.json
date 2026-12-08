@@ -814,6 +814,13 @@
     },
     {
       "flags": [
+        "--status"
+      ],
+      "description": "Inspect the currently running update session",
+      "category": "Discovery"
+    },
+    {
+      "flags": [
         "--history [COUNT]"
       ],
       "description": "List recent update runs (default: 10, maximum: 30)",

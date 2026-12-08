@@ -4,7 +4,17 @@ import re
 import unittest
 
 from modules.base import UpdateContext
-from ui import UI, StepResult, suppress_terminal_echo
+from ui import (
+    ACTIVE_RUNNING_FRAMES,
+    PAUSED_RUNNING_FRAME,
+    UI,
+    WORKING_RUNNING_FRAMES,
+    StepResult,
+    classify_spinner_state,
+    format_duration_whole,
+    get_spinner_thresholds,
+    suppress_terminal_echo,
+)
 
 
 def render_summary(result, verbose=True):
@@ -287,7 +297,7 @@ class SummaryFormattingTests(unittest.TestCase):
             res = StepResult("ok", "3 packages upgraded", duration=2.5)
             ui.print_result("Homebrew", res)
         plain = re.sub(r"\x1b\[[0-9;]*m", "", output.getvalue())
-        self.assertIn("[✓] Homebrew: 3 packages upgraded (2.5s)", plain)
+        self.assertIn("[✓] Homebrew: 3 packages upgraded (3s)", plain)
 
     def test_live_output_shows_warning_in_verbose_mode_when_warnings_present(self):
         ui = UI(is_interactive=False, verbose=True)
@@ -326,7 +336,7 @@ class SummaryFormattingTests(unittest.TestCase):
             )
             ui.print_result("Oh My Zsh", res)
         plain = re.sub(r"\x1b\[[0-9;]*m", "", output.getvalue())
-        self.assertIn("[✓] Oh My Zsh: updated (0.5s)", plain)
+        self.assertIn("[✓] Oh My Zsh: updated (1s)", plain)
 
     def test_summary_reboot_required_handling_normal_vs_verbose(self):
         fw_res = StepResult(
@@ -410,7 +420,7 @@ class SummaryFormattingTests(unittest.TestCase):
             )
             ui.print_result("System", res)
         plain = re.sub(r"\x1b\[[0-9;]*m", "", output.getvalue())
-        self.assertIn("[^] System: 6 packages upgraded (1.5s)", plain)
+        self.assertIn("[^] System: 6 packages upgraded (2s)", plain)
 
     def test_check_packages_require_reboot(self):
         from ui import check_packages_require_reboot
@@ -866,6 +876,117 @@ class SummaryFormattingTests(unittest.TestCase):
         res = StepResult("unchanged")
         ui._complete_step(res, ctx, 0, 0)
         self.assertEqual(res.warnings, [])
+
+    def test_format_duration_whole_and_verbose_vs_normal_durations(self):
+        self.assertEqual(format_duration_whole(0.4), "1s")
+        self.assertEqual(format_duration_whole(1.5), "2s")
+        self.assertEqual(format_duration_whole(2.5), "3s")
+        self.assertEqual(format_duration_whole(59.4), "59s")
+        self.assertEqual(format_duration_whole(60.0), "1m 00s")
+        self.assertEqual(format_duration_whole(258.0), "4m 18s")
+        self.assertEqual(format_duration_whole(0.0, minimum=0), "0s")
+
+        normal_out = io.StringIO()
+        with contextlib.redirect_stdout(normal_out):
+            UI(is_interactive=False, verbose=False).print_result(
+                "System", StepResult("ok", "1 package upgraded", duration=2.5)
+            )
+        normal_plain = re.sub(r"\x1b\[[0-9;]*m", "", normal_out.getvalue())
+        self.assertIn("[✓] System: 1 package upgraded (3s)", normal_plain)
+
+        verbose_out = io.StringIO()
+        with contextlib.redirect_stdout(verbose_out):
+            UI(is_interactive=False, verbose=True).print_result(
+                "System", StepResult("ok", "1 package upgraded", duration=2.5)
+            )
+        verbose_plain = re.sub(r"\x1b\[[0-9;]*m", "", verbose_out.getvalue())
+        self.assertIn("[✓] System: 1 package upgraded (2.5s)", verbose_plain)
+
+    def test_spinner_thresholds_and_state_classification(self):
+        self.assertEqual(get_spinner_thresholds(60), (2.0, 15.0))
+        self.assertEqual(get_spinner_thresholds(300), (3.0, 30.0))
+        self.assertEqual(get_spinner_thresholds(900), (5.0, 60.0))
+        self.assertEqual(get_spinner_thresholds(1800), (5.0, 90.0))
+        self.assertEqual(get_spinner_thresholds(None), (3.0, 30.0))
+
+        self.assertEqual(classify_spinner_state(1.0, 1800), "active")
+        self.assertEqual(classify_spinner_state(5.0, 1800), "working")
+        self.assertEqual(classify_spinner_state(89.9, 1800), "working")
+        self.assertEqual(classify_spinner_state(90.0, 1800), "paused")
+        self.assertEqual(classify_spinner_state(15.0, 90), "paused")
+
+    def test_spinner_worker_renders_three_states_and_elapsed_timer(self):
+        import threading
+        from unittest.mock import patch
+
+        class FakeStop:
+            def __init__(self, steps: int):
+                self.remaining = steps
+
+            def is_set(self) -> bool:
+                if self.remaining <= 0:
+                    return True
+                self.remaining -= 1
+                return False
+
+        # Sub-second step: active frame, no (0s) timer
+        ctx = UpdateContext()
+        ctx.last_activity_time = 100.0
+        ui = UI(is_interactive=True)
+        ui.use_color = True
+        out = io.StringIO()
+        with (
+            contextlib.redirect_stdout(out),
+            patch("ui.time.monotonic", side_effect=[100.2, 100.2]),
+            patch("ui.time.sleep"),
+        ):
+            ui._spinner_worker(
+                FakeStop(1),  # type: ignore[arg-type]
+                {"text": "System"},
+                ctx=ctx,
+                start_mono=100.0,
+                module_timeout=1800,
+            )
+        rendered_active = out.getvalue()
+        self.assertIn(ACTIVE_RUNNING_FRAMES[0], rendered_active)
+        self.assertIn("(0s)", rendered_active)
+
+        # Working state (>=5s silence) with live timer
+        out_working = io.StringIO()
+        with (
+            contextlib.redirect_stdout(out_working),
+            patch("ui.time.monotonic", side_effect=[100.0, 110.0]),
+            patch("ui.time.sleep"),
+        ):
+            ui._spinner_worker(
+                FakeStop(1),  # type: ignore[arg-type]
+                {"text": "System"},
+                ctx=ctx,
+                start_mono=100.0,
+                module_timeout=1800,
+            )
+        rendered_working = out_working.getvalue()
+        self.assertIn(WORKING_RUNNING_FRAMES[1], rendered_working)
+        self.assertIn("(10s)", rendered_working)
+
+        # Paused state (>=90s silence for 1800s timeout) with live timer
+        out_paused = io.StringIO()
+        with (
+            contextlib.redirect_stdout(out_paused),
+            patch("ui.time.monotonic", side_effect=[100.0, 195.0]),
+            patch("ui.time.sleep"),
+        ):
+            ui._spinner_worker(
+                FakeStop(1),  # type: ignore[arg-type]
+                {"text": "System"},
+                ctx=ctx,
+                start_mono=100.0,
+                module_timeout=1800,
+            )
+        rendered_paused = out_paused.getvalue()
+        self.assertIn(PAUSED_RUNNING_FRAME, rendered_paused)
+        self.assertIn("(1m 35s)", rendered_paused)
+        self.assertIsNotNone(threading.Event)
 
 
 if __name__ == "__main__":

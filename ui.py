@@ -84,13 +84,56 @@ from redaction import (  # noqa: F401
     redact_text,
 )
 
-RUNNING_FRAMES = [
-    f"{Colors.DIM}[{Colors.RESET}{Colors.CYAN}|{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
-    f"{Colors.DIM}[{Colors.RESET}{Colors.CYAN}/{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
-    f"{Colors.DIM}[{Colors.RESET}{Colors.CYAN}\\{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+ACTIVE_RUNNING_FRAMES = [
+    f"{Colors.DIM}[{Colors.RESET}{Colors.BOLD_CYAN}|{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+    f"{Colors.DIM}[{Colors.RESET}{Colors.BOLD_CYAN}/{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+    f"{Colors.DIM}[{Colors.RESET}{Colors.BOLD_CYAN}\\{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
 ]
 
+RUNNING_FRAMES = ACTIVE_RUNNING_FRAMES
+
+WORKING_RUNNING_FRAMES = [
+    f"{Colors.DIM}[{Colors.RESET}{Colors.DIM_CYAN}|{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+    f"{Colors.DIM}[{Colors.RESET}{Colors.DIM_CYAN}/{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+    f"{Colors.DIM}[{Colors.RESET}{Colors.DIM_CYAN}\\{Colors.RESET}{Colors.DIM}]{Colors.RESET}",
+]
+
+PAUSED_RUNNING_FRAME = f"{Colors.DIM}[{Colors.RESET}{Colors.GRAY}|{Colors.RESET}{Colors.DIM}]{Colors.RESET}"
+
 PLAIN_RUNNING_FRAMES = ["[|]", "[/]", "[\\]"]
+
+
+def format_duration_whole(seconds: float, minimum: int = 1) -> str:
+    """Format duration as whole seconds (e.g. '3s', '4m 18s')."""
+    total = max(minimum, int(max(0.0, seconds) + 0.5))
+    if total < 60:
+        return f"{total}s"
+    minutes, rem = divmod(total, 60)
+    return f"{minutes}m {rem:02d}s"
+
+
+def get_spinner_thresholds(timeout: int | None) -> tuple[float, float]:
+    """Return (quiet_after, pause_after) silence thresholds calibrated to module timeout."""
+    if timeout is None:
+        return (3.0, 30.0)
+    if timeout <= 120:
+        return (2.0, 15.0)
+    if timeout <= 300:
+        return (3.0, 30.0)
+    if timeout <= 1200:
+        return (5.0, 60.0)
+    return (5.0, 90.0)
+
+
+def classify_spinner_state(silence: float, timeout: int | None) -> str:
+    """Classify spinner activity as 'active', 'working', or 'paused'."""
+    quiet_after, pause_after = get_spinner_thresholds(timeout)
+    if silence < quiet_after:
+        return "active"
+    if silence < pause_after:
+        return "working"
+    return "paused"
+
 
 DIAGNOSTIC_LINE_PATTERN = re.compile(
     r"\b(warn(?:ing)?|deprecated|error|failed|failure|unable|could not|cannot|denied|"
@@ -412,9 +455,16 @@ class UI:
             )
 
         start_time = time.time()
+        start_mono = time.monotonic()
+        module_timeout = None
+        if ctx is not None and hasattr(ctx, "resolve_effective_module_timeout"):
+            module_timeout = ctx.resolve_effective_module_timeout(module)
+        elif module is not None:
+            module_timeout = getattr(module, "default_timeout", None)
+
         spinner_thread = threading.Thread(
             target=self._spinner_worker,
-            args=(stop_event, current_status, ctx),
+            args=(stop_event, current_status, ctx, start_mono, module_timeout),
             daemon=True,
         )
 
@@ -555,20 +605,48 @@ class UI:
         stop_event: threading.Event,
         status: dict[str, str],
         ctx: Any | None = None,
+        start_mono: float | None = None,
+        module_timeout: int | None = None,
     ):
         frame_idx = 0
-        frames = RUNNING_FRAMES if self.use_color else PLAIN_RUNNING_FRAMES
+        last_frame_advance = time.monotonic()
         while not stop_event.is_set():
-            last_activity = getattr(ctx, "last_activity_time", None) if ctx else None
             now = time.monotonic()
-            is_active = (last_activity is None) or ((now - last_activity) < 1.5)
-            frame = frames[frame_idx % len(frames)]
+            last_activity = getattr(ctx, "last_activity_time", None) if ctx else None
+            silence = (
+                max(0.0, now - last_activity) if last_activity is not None else 0.0
+            )
+            state = classify_spinner_state(silence, module_timeout)
+
+            if state == "paused":
+                frame = PAUSED_RUNNING_FRAME if self.use_color else "[|]"
+            elif state == "working":
+                if now - last_frame_advance >= 0.40:
+                    frame_idx += 1
+                    last_frame_advance = now
+                frames = (
+                    WORKING_RUNNING_FRAMES if self.use_color else PLAIN_RUNNING_FRAMES
+                )
+                frame = frames[frame_idx % len(frames)]
+            else:
+                if now - last_frame_advance >= 0.12:
+                    frame_idx += 1
+                    last_frame_advance = now
+                frames = (
+                    ACTIVE_RUNNING_FRAMES if self.use_color else PLAIN_RUNNING_FRAMES
+                )
+                frame = frames[frame_idx % len(frames)]
+
             text = status["text"]
-            sys.stdout.write(f"\r\033[K  {frame} {text}...")
+            elapsed = max(0.0, now - start_mono) if start_mono is not None else 0.0
+            timer_suffix = (
+                f" {self._c(Colors.GRAY)}({format_duration_whole(int(elapsed), minimum=0)}){self._c(Colors.RESET)}"
+                if start_mono is not None
+                else ""
+            )
+            sys.stdout.write(f"\r\033[K  {frame} {text}...{timer_suffix}")
             sys.stdout.flush()
-            if is_active:
-                frame_idx += 1
-            time.sleep(0.12)
+            time.sleep(0.08)
 
     def print_category(self, title: str):
         if self.quiet:
@@ -688,12 +766,14 @@ class UI:
             print()
         self._last_step_multiline = False
         self._category_has_output = True
-        dur_val = max(0.1, res.duration)
-        time_tag = (
-            f" {self._c(Colors.GRAY)}({dur_val:.1f}s){self._c(Colors.RESET)}"
-            if show_duration
-            else ""
-        )
+        if show_duration:
+            if self.verbose:
+                dur_text = f"{max(0.1, res.duration):.1f}s"
+            else:
+                dur_text = format_duration_whole(res.duration, minimum=1)
+            time_tag = f" {self._c(Colors.GRAY)}({dur_text}){self._c(Colors.RESET)}"
+        else:
+            time_tag = ""
 
         sym, msg = self._resolve_step_display(
             label, res, module=module, verbose=self.verbose

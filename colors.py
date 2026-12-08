@@ -25,6 +25,7 @@ class Colors:
     BOLD_YELLOW = "\033[1;33m"
     BOLD_MAGENTA = "\033[1;35m"
     BOLD_CYAN = "\033[1;36m"
+    DIM_CYAN = "\033[2;36m"
     BOLD_BLUE = "\033[1;34m"
 
 

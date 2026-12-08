@@ -141,6 +141,7 @@ class UpdateContext:
         use_color: bool | None = None,
         default_timeout: int | None = None,
         module_timeouts: dict[str, int] | None = None,
+        live_status: Any | None = None,
     ):
         self.dry_run = dry_run
         self.force = force
@@ -150,6 +151,7 @@ class UpdateContext:
         self.module_timeouts: dict[str, int] = {
             k.lower().strip(): v for k, v in (module_timeouts or {}).items()
         }
+        self.live_status = live_status
         self._active_module: BaseModule | None = None
         self.env = os.environ.copy()
         # Ensure non-interactive, English-locale environment for reliable parsing
@@ -189,6 +191,15 @@ class UpdateContext:
                 if alias_low in self.module_timeouts:
                     return self.module_timeouts[alias_low]
         return self.default_timeout
+
+    def resolve_effective_module_timeout(self, module: BaseModule | None) -> int:
+        """Return the effective default timeout for a module after config overrides."""
+        override = self.resolve_module_timeout_override(module)
+        if override is not None:
+            return override
+        if module is not None:
+            return int(getattr(module, "default_timeout", 180))
+        return 180
 
     def set_substatus(self, msg: str):
         self.last_activity_time = time.monotonic()
@@ -268,6 +279,13 @@ class UpdateContext:
             last_out = ""
             last_err = ""
             output_was_streamed = False
+            if self.live_status is not None:
+                self.live_status.set_command(
+                    cmd,
+                    effective_timeout,
+                    sensitive_output=sensitive_output,
+                    read_only=read_only,
+                )
             if is_verbose:
                 try:
                     proc = subprocess.Popen(
@@ -308,6 +326,10 @@ class UpdateContext:
                                 )
                                 accumulator.append(stored_line)
                                 self.last_activity_time = time.monotonic()
+                                if self.live_status is not None:
+                                    self.live_status.record_output_line(
+                                        stored_line, sensitive=sensitive_output
+                                    )
                                 if is_verbose:
                                     clean_line = redact_text(stored_line.rstrip("\r\n"))
                                     with lock:
@@ -467,6 +489,10 @@ class UpdateContext:
                                     )
                                     accumulator.append(stored_line)
                                     self.last_activity_time = time.monotonic()
+                                    if self.live_status is not None:
+                                        self.live_status.record_output_line(
+                                            stored_line, sensitive=sensitive_output
+                                        )
                             except OSError:
                                 return
                             finally:

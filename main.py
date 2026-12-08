@@ -45,6 +45,7 @@ from history_store import (
     print_history,
     print_run_log,
 )
+from live_status import LiveStatusWriter, print_live_status, read_live_status
 from modules import get_all_modules
 from modules.base import BaseModule, UpdateContext
 from notifications import send_notification
@@ -378,6 +379,7 @@ Examples:
   {prog_name} --skip docker   Run everything except Docker containers
   {prog_name} --edit-config   Open configuration file in $EDITOR
   {prog_name} --list          List all supported modules and system availability
+  {prog_name} --status        Inspect the currently running update session
   {prog_name} --history       List recent update runs
   {prog_name} --show-log ID   Show a saved update run
   {prog_name} --reboot        Reboot system after update if required by kernel or firmware
@@ -489,6 +491,11 @@ Examples:
         "--list",
         action="store_true",
         help="List all registered modules and check their availability",
+    )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Inspect the currently running update session",
     )
     parser.add_argument(
         "-r",
@@ -614,7 +621,7 @@ def acquire_run_lock():
             fcntl.flock(fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             print(
-                "Error: Another SystemUpdater run is already in progress.",
+                "Error: Another SystemUpdater run is already in progress. Run 'sysupdate --status' to inspect it.",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -777,6 +784,10 @@ def main():
 
     if args.edit_config:
         edit_config(args.config or DEFAULT_CONFIG_PATH)
+
+    if args.status:
+        print_live_status(read_live_status())
+        sys.exit(0)
 
     use_color = sys.stdout.isatty() and colors_enabled()
     ctx = UpdateContext(
@@ -994,10 +1005,13 @@ def main():
         run_id = history_store.new_run_id(started_at)
         current_category = None
         self_update_printed = False
+        live_status = LiveStatusWriter()
+        ctx.live_status = live_status
 
         try:
             with suppress_terminal_echo():
-                for m in modules_to_run:
+                total_steps = len(modules_to_run)
+                for step_idx, m in enumerate(modules_to_run, start=1):
                     if m.category != current_category:
                         current_category = m.category
                         ui.print_category(current_category)
@@ -1024,6 +1038,12 @@ def main():
                             )
                             self_update_printed = True
                     command_start = len(ctx.command_log)
+                    live_status.start_step(
+                        step_idx,
+                        total_steps,
+                        m,
+                        ctx.resolve_effective_module_timeout(m),
+                    )
                     try:
                         with ctx.module_scope(m):
                             step_res = ui.run_step(
@@ -1109,6 +1129,8 @@ def main():
             ui.print_summary(results, total_elapsed, interrupted=True)
             sys.exit(130)
         finally:
+            ctx.live_status = None
+            live_status.cleanup()
             sudo.stop_sudo_keeper()
 
         total_elapsed = time.time() - total_start
