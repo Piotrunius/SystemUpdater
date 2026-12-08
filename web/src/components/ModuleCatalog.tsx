@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { ModuleMeta } from "@/types/metadata";
-import { ModuleCard } from "./ModuleCard";
+import { ModuleCard, formatTimeoutBadge } from "./ModuleCard";
 import { Search, X, LayoutGrid, List } from "lucide-react";
 
 interface ModuleCatalogProps {
@@ -167,16 +167,36 @@ export function ModuleCatalog({ modules, categories }: ModuleCatalogProps) {
       {filteredModules.length > 0 ? (
         viewMode === "table" ? (
           <div className="overflow-hidden rounded border border-zinc-800 bg-[#0c0c0e]">
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Supported update modules"
+              className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500"
+            >
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-zinc-800 bg-zinc-900/60 font-mono text-[10px] text-zinc-400 uppercase tracking-wider">
                   <tr>
-                    <th className="px-3.5 py-2.5 font-semibold">Tool</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Key</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Category</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Privileges</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Platform</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Description</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Tool
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Key
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Category
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Privileges
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Timeout
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Platform
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 font-semibold">
+                      Description
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-850">
@@ -202,6 +222,9 @@ export function ModuleCatalog({ modules, categories }: ModuleCatalogProps) {
                         ) : (
                           <span className="text-zinc-500">user</span>
                         )}
+                      </td>
+                      <td className="px-3.5 py-2 whitespace-nowrap text-zinc-300">
+                        {formatTimeoutBadge(m.default_timeout)}
                       </td>
                       <td className="px-3.5 py-2 whitespace-nowrap text-zinc-400">
                         {m.platform}

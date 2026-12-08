@@ -8,6 +8,7 @@
       "category": "System Protection",
       "description": "Creates a protective system snapshot via Snapper or Timeshift before updates",
       "requires_sudo": true,
+      "default_timeout": 180,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -21,6 +22,7 @@
       "category": "System Core",
       "description": "Synchronizes Nobara repository configs, GPG keys, and updater packages",
       "requires_sudo": true,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -35,6 +37,7 @@
       "category": "System Core",
       "description": "Performs full DNF system package upgrade",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -51,6 +54,7 @@
       "category": "System Core",
       "description": "Updates system packages via APT",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -68,6 +72,7 @@
       "category": "System Core",
       "description": "Updates system and AUR packages via Pacman / Yay / Paru",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -83,6 +88,7 @@
       "category": "System Core",
       "description": "Updates system packages via Zypper",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -97,6 +103,7 @@
       "category": "System Core",
       "description": "Updates system packages via APK",
       "requires_sudo": true,
+      "default_timeout": 600,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -111,6 +118,7 @@
       "category": "System Core",
       "description": "Updates system packages via XBPS",
       "requires_sudo": true,
+      "default_timeout": 1200,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -124,6 +132,7 @@
       "category": "System Core",
       "description": "Upgrades bootable container OS image via bootc",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -141,6 +150,7 @@
       "category": "System Core",
       "description": "Upgrades immutable Fedora/Silverblue/Bazzite OS via rpm-ostree",
       "requires_sudo": false,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -157,6 +167,7 @@
       "category": "System Core",
       "description": "Updates system software and developer tools via softwareupdate",
       "requires_sudo": true,
+      "default_timeout": 1800,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "macos"
@@ -168,6 +179,7 @@
       "category": "System Core",
       "description": "Checks and applies hardware/UEFI firmware updates via fwupdmgr",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "device",
       "unit_name_plural": "devices",
       "platform": "linux"
@@ -179,6 +191,7 @@
       "category": "Applications & Gaming",
       "description": "Updates user and system Flatpak applications and runtimes",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -190,6 +203,7 @@
       "category": "Applications & Gaming",
       "description": "Checks and fetches appimage updates via Gear Lever",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "appimage",
       "unit_name_plural": "appimages",
       "platform": "linux"
@@ -201,6 +215,7 @@
       "category": "Applications & Gaming",
       "description": "Updates compatibility tools like Proton-GE, CachyOS, and Wine via ProtonPlus",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "runner",
       "unit_name_plural": "runners",
       "platform": "linux"
@@ -212,6 +227,7 @@
       "category": "Applications & Gaming",
       "description": "Upgrades packages inside all active Distrobox containers across distributions",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "container",
       "unit_name_plural": "containers",
       "platform": "linux"
@@ -226,6 +242,7 @@
       "category": "Applications & Gaming",
       "description": "Updates Mac App Store applications via mas",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "app",
       "unit_name_plural": "apps",
       "platform": "macos"
@@ -237,6 +254,7 @@
       "category": "Containers & Packages",
       "description": "Updates Homebrew taps, formulae, and desktop casks",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -248,6 +266,7 @@
       "category": "Containers & Packages",
       "description": "Pulls latest versions of all locally tracked Docker container images",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "image",
       "unit_name_plural": "images",
       "platform": "universal"
@@ -259,6 +278,7 @@
       "category": "Containers & Packages",
       "description": "Updates containers using podman auto-update",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "container",
       "unit_name_plural": "containers",
       "platform": "universal"
@@ -270,6 +290,7 @@
       "category": "Containers & Packages",
       "description": "Checks and updates installed Vagrant boxes",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "box",
       "unit_name_plural": "boxes",
       "platform": "universal"
@@ -281,6 +302,7 @@
       "category": "Containers & Packages",
       "description": "Updates installed Snap packages via snap refresh",
       "requires_sudo": true,
+      "default_timeout": 600,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "linux"
@@ -292,6 +314,7 @@
       "category": "Containers & Packages",
       "description": "Updates Nix package channels and user environment",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -303,6 +326,7 @@
       "category": "Development Environment",
       "description": "Updates managed dotfiles via chezmoi update",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -314,6 +338,7 @@
       "category": "Development Environment",
       "description": "Updates dotfiles via yadm pull",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -325,6 +350,7 @@
       "category": "Development Environment",
       "description": "Updates Oh My Zsh framework",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -336,6 +362,7 @@
       "category": "Development Environment",
       "description": "Updates Zsh plugins via Zinit",
       "requires_sudo": false,
+      "default_timeout": 180,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -347,6 +374,7 @@
       "category": "Development Environment",
       "description": "Updates Fish shell plugins via Fisher",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -358,6 +386,7 @@
       "category": "Development Environment",
       "description": "Updates offline tldr pages database via tealdeer",
       "requires_sudo": false,
+      "default_timeout": 60,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -369,6 +398,7 @@
       "category": "Development Environment",
       "description": "Updates Rust compiler toolchains and rustup itself",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "toolchain",
       "unit_name_plural": "toolchains",
       "platform": "universal"
@@ -380,6 +410,7 @@
       "category": "Development Environment",
       "description": "Updates installed cargo crates via cargo-update",
       "requires_sudo": false,
+      "default_timeout": 1200,
       "unit_name": "crate",
       "unit_name_plural": "crates",
       "platform": "universal"
@@ -391,6 +422,7 @@
       "category": "Development Environment",
       "description": "Upgrades pip and user-installed Python packages",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -402,6 +434,7 @@
       "category": "Development Environment",
       "description": "Updates uv executable and all installed uv tools",
       "requires_sudo": false,
+      "default_timeout": 240,
       "unit_name": "tool",
       "unit_name_plural": "tools",
       "platform": "universal"
@@ -413,6 +446,7 @@
       "category": "Development Environment",
       "description": "Updates all pipx-installed CLI applications",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "app",
       "unit_name_plural": "apps",
       "platform": "universal"
@@ -424,6 +458,7 @@
       "category": "Development Environment",
       "description": "Updates pipenv packaging tool",
       "requires_sudo": false,
+      "default_timeout": 240,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -435,6 +470,7 @@
       "category": "Development Environment",
       "description": "Updates Poetry packaging tool",
       "requires_sudo": false,
+      "default_timeout": 180,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -446,6 +482,7 @@
       "category": "Development Environment",
       "description": "Updates Conda base environment packages",
       "requires_sudo": false,
+      "default_timeout": 900,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -457,6 +494,7 @@
       "category": "Development Environment",
       "description": "Updates pyenv and python definitions via pyenv update",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -468,6 +506,7 @@
       "category": "Development Environment",
       "description": "Updates globally installed Node.js npm packages",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -479,6 +518,7 @@
       "category": "Development Environment",
       "description": "Updates globally installed pnpm packages",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -490,6 +530,7 @@
       "category": "Development Environment",
       "description": "Updates globally installed Bun packages",
       "requires_sudo": false,
+      "default_timeout": 240,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -501,6 +542,7 @@
       "category": "Development Environment",
       "description": "Updates globally installed Yarn packages",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -512,6 +554,7 @@
       "category": "Development Environment",
       "description": "Updates Composer executable and global dependencies",
       "requires_sudo": false,
+      "default_timeout": 240,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -523,6 +566,7 @@
       "category": "Development Environment",
       "description": "Updates RubyGems system and installed gems",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "gem",
       "unit_name_plural": "gems",
       "platform": "universal"
@@ -534,6 +578,7 @@
       "category": "Development Environment",
       "description": "Updates mise CLI and installed dev toolchains",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -545,6 +590,7 @@
       "category": "Development Environment",
       "description": "Updates asdf version manager plugins",
       "requires_sudo": false,
+      "default_timeout": 180,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -556,6 +602,7 @@
       "category": "Development Environment",
       "description": "Updates SDKMAN tool and installed candidate versions",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -567,6 +614,7 @@
       "category": "Development Environment",
       "description": "Updates Haskell GHCup toolchain manager",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -578,6 +626,7 @@
       "category": "Development Environment",
       "description": "Updates Flutter SDK toolchain",
       "requires_sudo": false,
+      "default_timeout": 600,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"
@@ -589,6 +638,7 @@
       "category": "Development Environment",
       "description": "Updates Neovim plugins via Lazy.nvim",
       "requires_sudo": false,
+      "default_timeout": 180,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -600,6 +650,7 @@
       "category": "Development Environment",
       "description": "Updates plugins installed in the Micro text editor",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -611,6 +662,7 @@
       "category": "Development Environment",
       "description": "Updates Helix editor tree-sitter grammars",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "grammar",
       "unit_name_plural": "grammars",
       "platform": "universal"
@@ -622,6 +674,7 @@
       "category": "Development Environment",
       "description": "Updates installed VS Code extensions",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "extension",
       "unit_name_plural": "extensions",
       "platform": "universal"
@@ -633,6 +686,7 @@
       "category": "Development Environment",
       "description": "Updates installed Cursor extensions",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "extension",
       "unit_name_plural": "extensions",
       "platform": "universal"
@@ -644,6 +698,7 @@
       "category": "Development Environment",
       "description": "Updates installed VSCodium extensions",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "extension",
       "unit_name_plural": "extensions",
       "platform": "universal"
@@ -655,6 +710,7 @@
       "category": "Development Environment",
       "description": "Updates tmux plugins via TPM",
       "requires_sudo": false,
+      "default_timeout": 120,
       "unit_name": "plugin",
       "unit_name_plural": "plugins",
       "platform": "universal"
@@ -666,6 +722,7 @@
       "category": "Development Environment",
       "description": "Updates installed GitHub CLI extensions",
       "requires_sudo": false,
+      "default_timeout": 180,
       "unit_name": "extension",
       "unit_name_plural": "extensions",
       "platform": "universal"
@@ -677,6 +734,7 @@
       "category": "Development Environment",
       "description": "Updates global Agent Skills via npx skills",
       "requires_sudo": false,
+      "default_timeout": 240,
       "unit_name": "skill",
       "unit_name_plural": "skills",
       "platform": "universal"
@@ -688,6 +746,7 @@
       "category": "Development Environment",
       "description": "Updates Antigravity extensions",
       "requires_sudo": false,
+      "default_timeout": 300,
       "unit_name": "extension",
       "unit_name_plural": "extensions",
       "platform": "universal"
@@ -699,6 +758,7 @@
       "category": "Development Environment",
       "description": "Pulls latest commits for repositories configured in config.toml",
       "requires_sudo": false,
+      "default_timeout": 90,
       "unit_name": "package",
       "unit_name_plural": "packages",
       "platform": "universal"

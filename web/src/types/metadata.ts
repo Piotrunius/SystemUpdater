@@ -7,6 +7,7 @@ export interface ModuleMeta {
   category: string;
   description: string;
   requires_sudo: boolean;
+  default_timeout: number;
   unit_name: string;
   unit_name_plural: string;
   platform: Platform;

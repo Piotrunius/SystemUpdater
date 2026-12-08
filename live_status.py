@@ -5,6 +5,8 @@ Live runtime status persistence and terminal inspector for `sysupdate --status`.
 from __future__ import annotations
 
 import contextlib
+import errno
+import fcntl
 import json
 import os
 import shlex
@@ -13,7 +15,7 @@ import tempfile
 import threading
 import time
 from collections import deque
-from typing import Any
+from typing import Any, Self
 
 from colors import Colors, colors_enabled
 from config import xdg_directory
@@ -23,6 +25,37 @@ from ui import classify_spinner_state, format_duration_whole
 _OUTPUT_FLUSH_INTERVAL = 0.25
 _MAX_RECENT_LINES = 10
 _MAX_LINE_CHARS = 240
+
+
+def get_run_lock_path() -> str:
+    """Return the canonical single-instance lock file path for SystemUpdater."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
+    if runtime_dir and os.path.isabs(runtime_dir) and os.path.isdir(runtime_dir):
+        return os.path.join(runtime_dir, "sysupdate.lock")
+    state_dir = os.path.join(
+        xdg_directory("XDG_STATE_HOME", "~/.local/state"), "sysupdate"
+    )
+    os.makedirs(state_dir, mode=0o700, exist_ok=True)
+    return os.path.join(state_dir, "run.lock")
+
+
+def is_run_lock_held(lock_path: str | None = None) -> bool:
+    """Return True when an active SystemUpdater instance currently holds the flock."""
+    target = lock_path or get_run_lock_path()
+    if not os.path.isfile(target):
+        return False
+    try:
+        with open(target, "a+", encoding="utf-8") as handle:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as err:
+                return err.errno in (errno.EACCES, errno.EAGAIN)
+            else:
+                with contextlib.suppress(OSError):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                return False
+    except OSError:
+        return False
 
 
 def get_live_status_path() -> str:
@@ -38,12 +71,18 @@ def get_live_status_path() -> str:
 
 
 def _clean_output_line(raw: str) -> str:
-    cleaned = ANSI_ESCAPE_PATTERN.sub("", raw)
-    cleaned = TERMINAL_CONTROL_PATTERN.sub("", cleaned)
-    cleaned = cleaned.strip()
-    if not cleaned:
+    trimmed = raw.rstrip("\r\n")
+    segments = trimmed.split("\r") if "\r" in trimmed else [trimmed]
+    chosen = ""
+    for segment in reversed(segments):
+        candidate = ANSI_ESCAPE_PATTERN.sub("", segment)
+        candidate = TERMINAL_CONTROL_PATTERN.sub("", candidate).strip()
+        if candidate:
+            chosen = candidate
+            break
+    if not chosen:
         return ""
-    redacted = redact_text(cleaned)
+    redacted = redact_text(chosen)
     if len(redacted) > _MAX_LINE_CHARS:
         return redacted[: _MAX_LINE_CHARS - 3].rstrip() + "..."
     return redacted
@@ -70,6 +109,41 @@ class LiveStatusWriter:
         self._output_withheld = False
         self._recent_output: deque[str] = deque(maxlen=_MAX_RECENT_LINES)
         self._last_flush_mono = 0.0
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        _exc_type: object,
+        _exc: object,
+        _tb: object,
+    ) -> None:
+        self.cleanup()
+
+    def set_phase(
+        self,
+        phase_name: str,
+        category: str = "Initialization",
+        timeout: int = 180,
+        command: str | None = None,
+    ) -> None:
+        """Record a pre-module lifecycle phase (e.g. self-update, discovery, sudo prompt)."""
+        now = time.time()
+        with self._lock:
+            self._step_index = 0
+            self._step_total = 0
+            self._module_key = "init"
+            self._module_name = phase_name
+            self._module_category = category
+            self._step_started_at = now
+            self._last_activity_at = now
+            self._module_timeout = int(timeout)
+            self._command = redact_text(command) if command else None
+            self._command_timeout = None
+            self._output_withheld = False
+            self._recent_output.clear()
+            self._flush_locked()
 
     def start_step(
         self,
@@ -183,7 +257,10 @@ def _is_pid_alive(pid: Any) -> bool:
     return True
 
 
-def read_live_status(path: str | None = None) -> dict[str, Any] | None:
+def read_live_status(
+    path: str | None = None,
+    lock_path: str | None = None,
+) -> dict[str, Any] | None:
     """Read and validate the active update session status, or return None."""
     target = path or get_live_status_path()
     try:
@@ -194,6 +271,8 @@ def read_live_status(path: str | None = None) -> dict[str, Any] | None:
     if not isinstance(data, dict):
         return None
     if not _is_pid_alive(data.get("pid")):
+        return None
+    if (path is None or lock_path is not None) and not is_run_lock_held(lock_path):
         return None
     return data
 
@@ -295,19 +374,23 @@ def print_live_status(
 
     step_index = int(status.get("step_index") or 0)
     step_total = int(status.get("step_total") or 0)
+    module_key = str(status.get("module_key") or "")
     module_category = str(status.get("module_category") or "")
     if step_total > 0:
         cat_suffix = f" ({module_category})" if module_category else ""
         print(
             f"      {c(Colors.DIM)}Step:{c(Colors.RESET)}    {step_index}/{step_total}{cat_suffix}"
         )
+    elif module_category:
+        print(f"      {c(Colors.DIM)}Phase:{c(Colors.RESET)}   {module_category}")
 
-    timeout_str = format_timeout_label(effective_timeout)
-    remaining = max(0, effective_timeout - step_elapsed_whole)
-    remaining_str = format_duration_whole(remaining, minimum=0)
-    print(
-        f"      {c(Colors.DIM)}Timeout:{c(Colors.RESET)} {timeout_str} ({remaining_str} remaining)"
-    )
+    if module_key != "init":
+        timeout_str = format_timeout_label(effective_timeout)
+        remaining = max(0, effective_timeout - step_elapsed_whole)
+        remaining_str = format_duration_whole(remaining, minimum=0)
+        print(
+            f"      {c(Colors.DIM)}Timeout:{c(Colors.RESET)} {timeout_str} ({remaining_str} remaining)"
+        )
 
     command = status.get("command")
     if isinstance(command, str) and command.strip():

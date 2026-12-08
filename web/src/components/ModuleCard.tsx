@@ -1,6 +1,16 @@
 import { ModuleMeta } from "@/types/metadata";
 import { Laptop, Layers } from "lucide-react";
 
+export function formatTimeoutBadge(seconds?: number): string {
+  const total = Math.max(1, Math.trunc(seconds || 180));
+  if (total < 60) return `${total}s`;
+  const minutes = Math.floor(total / 60);
+  const rem = total % 60;
+  return rem === 0
+    ? `${minutes}m`
+    : `${minutes}m ${String(rem).padStart(2, "0")}s`;
+}
+
 export function ModuleCard({ module }: { module: ModuleMeta }) {
   const getPlatformBadge = (platform: ModuleMeta["platform"]) => {
     switch (platform) {
@@ -70,11 +80,17 @@ export function ModuleCard({ module }: { module: ModuleMeta }) {
           {module.category}
         </span>
 
-        {module.requires_sudo ? (
-          <span className="text-amber-400 font-medium">sudo</span>
-        ) : (
-          <span className="text-zinc-500">user</span>
-        )}
+        <div className="flex items-center gap-2">
+          <span className="text-zinc-400">
+            {formatTimeoutBadge(module.default_timeout)}
+          </span>
+          <span className="text-zinc-700">·</span>
+          {module.requires_sudo ? (
+            <span className="text-amber-400 font-medium">sudo</span>
+          ) : (
+            <span className="text-zinc-500">user</span>
+          )}
+        </div>
       </div>
     </div>
   );

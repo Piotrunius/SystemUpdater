@@ -38,20 +38,26 @@ from completions import (
     generate_zsh_completion,
     install_completions,
 )
-from config import DEFAULT_CONFIG_PATH, get_config, xdg_directory
+from config import DEFAULT_CONFIG_PATH, get_config
 from history_store import (
     HistoryStore,
     classify_run_status,
     print_history,
     print_run_log,
 )
-from live_status import LiveStatusWriter, print_live_status, read_live_status
+from live_status import (
+    LiveStatusWriter,
+    format_timeout_label,
+    get_run_lock_path,
+    print_live_status,
+    read_live_status,
+)
 from modules import get_all_modules
 from modules.base import BaseModule, UpdateContext
 from notifications import send_notification
 from reboot import get_reboot_trigger_details
 from redaction import redact_text
-from ui import UI, StepResult, suppress_terminal_echo
+from ui import UI, StepResult, format_duration_whole, suppress_terminal_echo
 
 
 def git_output(*args, timeout=3):
@@ -606,15 +612,7 @@ def is_network_available(timeout: float = 3.0) -> bool:
 @contextlib.contextmanager
 def acquire_run_lock():
     """Acquire a non-blocking single-instance lock for update runs."""
-    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", "")
-    if runtime_dir and os.path.isabs(runtime_dir) and os.path.isdir(runtime_dir):
-        lock_path = os.path.join(runtime_dir, "sysupdate.lock")
-    else:
-        state_dir = os.path.join(
-            xdg_directory("XDG_STATE_HOME", "~/.local/state"), "sysupdate"
-        )
-        os.makedirs(state_dir, mode=0o700, exist_ok=True)
-        lock_path = os.path.join(state_dir, "run.lock")
+    lock_path = get_run_lock_path()
 
     with open(lock_path, "a+", encoding="utf-8") as fd:
         try:
@@ -685,6 +683,8 @@ def _format_history_modules(results: list[dict[str, Any]]) -> list[dict[str, Any
 
 def main():
     signal.signal(signal.SIGTERM, handle_sigterm)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, handle_sigterm)
 
     args = parse_args()
     cfg = get_config(config_path=args.config)
@@ -798,6 +798,21 @@ def main():
         module_timeouts=cfg.module_timeouts,
     )
     all_modules: list[BaseModule] = get_all_modules(cfg)
+    known_module_ids = {
+        ident.lower()
+        for m in all_modules
+        for ident in (m.key, *getattr(m, "aliases", []))
+        if ident
+    }
+    for timeout_key in cfg.module_timeouts:
+        if timeout_key not in known_module_ids:
+            matches = difflib.get_close_matches(
+                timeout_key, sorted(known_module_ids), n=1, cutoff=0.6
+            )
+            hint = f" (did you mean '{matches[0]}'?)" if matches else ""
+            warn_msg = f"Unknown module '{timeout_key}' in [timeouts]{hint}"
+            if warn_msg not in cfg.warnings:
+                cfg.warnings.append(warn_msg)
 
     # List modules mode
     if args.list:
@@ -809,11 +824,14 @@ def main():
             )
         for cfg_warn in cfg.warnings:
             print(f"Warning: {cfg_warn}", file=sys.stderr)
-        print(f"{'Key':<14} {'Name':<28} {'Status':<16} {'Description'}")
+        print(f"{'Key':<14} {'Name':<24} {'Status':<16} {'Timeout':<9} {'Description'}")
         print("─" * 80)
         for m in all_modules:
             status = m.availability_status(ctx)
-            print(f"{m.key:<14} {m.name:<28} {status:<16} {m.description}")
+            timeout_lbl = format_timeout_label(ctx.resolve_effective_module_timeout(m))
+            print(
+                f"{m.key:<14} {m.name:<24} {status:<16} {timeout_lbl:<9} {m.description}"
+            )
         sys.exit(0)
 
     if skip_on_battery_mode and not args.force and is_on_battery():
@@ -827,18 +845,17 @@ def main():
         )
         sys.exit(1)
 
-    with acquire_run_lock():
+    with acquire_run_lock(), LiveStatusWriter() as live_status:
         self_update_result = None
         if self_update_mode and not is_homebrew_install():
+            live_status.set_phase(
+                "Checking updates", category="Self-Update", command="git fetch"
+            )
             self_update_result = self_update()
 
+        live_status.set_phase("Scanning modules", category="Initialization")
+
         # Filter modules
-        known_module_ids = {
-            ident.lower()
-            for m in all_modules
-            for ident in (m.key, *getattr(m, "aliases", []))
-            if ident
-        }
         known_category_tokens = {
             *(c.lower() for c in CLI_CATEGORIES),
             *(a.lower() for a in CATEGORY_ALIASES),
@@ -965,11 +982,18 @@ def main():
         # Check if any selected module requires sudo upfront
         needs_sudo = any(getattr(m, "requires_sudo", False) for m in modules_to_run)
         try:
-            if needs_sudo and not sudo.init_sudo(interactive=sys.stdin.isatty()):
-                print(
-                    "Error: Administrator privileges (sudo) required but could not be obtained."
-                )
-                sys.exit(1)
+            if needs_sudo:
+                if not sudo.is_sudo_active():
+                    live_status.set_phase(
+                        "Awaiting sudo authentication",
+                        category="Authentication",
+                        command="sudo -v",
+                    )
+                if not sudo.init_sudo(interactive=sys.stdin.isatty()):
+                    print(
+                        "Error: Administrator privileges (sudo) required but could not be obtained."
+                    )
+                    sys.exit(1)
         except KeyboardInterrupt:
             sudo.stop_sudo_keeper()
             sys.exit(130)
@@ -1005,7 +1029,6 @@ def main():
         run_id = history_store.new_run_id(started_at)
         current_category = None
         self_update_printed = False
-        live_status = LiveStatusWriter()
         ctx.live_status = live_status
 
         try:
@@ -1119,7 +1142,7 @@ def main():
                     history_store.save(history_data)
 
             if notify_mode:
-                dur_str = f"{round(total_elapsed, 1)}s"
+                dur_str = format_duration_whole(total_elapsed, minimum=1)
                 send_notification(
                     "System Update Interrupted",
                     f"Cancelled by user • {dur_str}",
@@ -1180,12 +1203,7 @@ def main():
         if notify_mode:
             only_err = cfg.notifications_only_on_error_or_reboot
             if not (only_err and not (has_failures or reboot_needed)):
-                if total_elapsed >= 60:
-                    m = int(total_elapsed // 60)
-                    s = int(total_elapsed % 60)
-                    dur_str = f"{m}m {s:02d}s"
-                else:
-                    dur_str = f"{round(total_elapsed, 1)}s"
+                dur_str = format_duration_whole(total_elapsed, minimum=1)
 
                 if has_failures:
                     failed_names = [

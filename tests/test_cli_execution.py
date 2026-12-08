@@ -287,6 +287,46 @@ class CliExecutionTests(unittest.TestCase):
             self.assertEqual(exc.exception.code, 1)
             self.assertIn("No saved update runs found", err.getvalue())
 
+    def test_list_displays_module_timeouts_and_warns_on_unknown_timeout_keys(self):
+        from modules.flatpak import FlatpakModule
+        from modules.nobara import SystemPackagesModule
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.toml"
+            cfg_path.write_text(
+                "[timeouts]\nsystem = 2400\nflatpack = 1200\n",
+                encoding="utf-8",
+            )
+            out = io.StringIO()
+            err = io.StringIO()
+            with (
+                patch(
+                    "sys.argv",
+                    ["sysupdate", "--config", str(cfg_path), "--list"],
+                ),
+                patch(
+                    "main.get_all_modules",
+                    return_value=[SystemPackagesModule(), FlatpakModule()],
+                ),
+                patch.object(
+                    SystemPackagesModule, "availability_status", return_value="[Active]"
+                ),
+                patch.object(
+                    FlatpakModule, "availability_status", return_value="[Active]"
+                ),
+                patch("sys.stdout", out),
+                patch("sys.stderr", err),
+                self.assertRaises(SystemExit) as exc,
+            ):
+                main.main()
+
+            self.assertEqual(exc.exception.code, 0)
+            self.assertIn("Timeout", out.getvalue())
+            self.assertIn("40m", out.getvalue())
+            self.assertIn("15m", out.getvalue())
+            self.assertIn("Unknown module 'flatpack' in [timeouts]", err.getvalue())
+            self.assertIn("flatpak", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

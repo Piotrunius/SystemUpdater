@@ -167,6 +167,55 @@ class LiveStatusTests(unittest.TestCase):
             args = parse_args()
             self.assertTrue(args.status)
 
+    def test_carriage_return_progress_frame_init_phase_and_lock_verification(self):
+        import fcntl
+
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "status.json"
+            lock_path = Path(tmp) / "run.lock"
+
+            with LiveStatusWriter(path=str(status_path)) as writer:
+                writer.set_phase(
+                    "Awaiting sudo authentication",
+                    category="Authentication",
+                    command="sudo -v",
+                )
+                writer._last_flush_mono = 0.0
+                writer.record_output_line(
+                    "10% | 1.0 KiB/s\r50% | 3.2 KiB/s\r\x1b[32m100% | 6.3 KiB/s\x1b[0m\r\n"
+                )
+
+                # Without lock held, explicit lock_path validation treats status as inactive
+                lock_path.write_text("123\n", encoding="utf-8")
+                self.assertIsNone(
+                    read_live_status(str(status_path), lock_path=str(lock_path))
+                )
+
+                # With flock actively held, status is recognized as live
+                with open(lock_path, "a+", encoding="utf-8") as lock_fd:
+                    fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    try:
+                        data = read_live_status(
+                            str(status_path), lock_path=str(lock_path)
+                        )
+                    finally:
+                        fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+
+                self.assertIsNotNone(data)
+                assert data is not None
+                self.assertEqual(data["recent_output"], ["100% | 6.3 KiB/s"])
+
+                phase_out = io.StringIO()
+                with contextlib.redirect_stdout(phase_out):
+                    print_live_status(data, use_color=False, terminal_width=80)
+                rendered = phase_out.getvalue()
+                self.assertIn("Awaiting sudo authentication", rendered)
+                self.assertIn("Phase:   Authentication", rendered)
+                self.assertNotIn("Timeout:", rendered)
+
+            # Context manager exit cleans up the status file automatically
+            self.assertFalse(status_path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -224,6 +224,7 @@ class UpdateContext:
         read_only: bool = False,
         retries: int = 0,
         retry_delay: float = 2.0,
+        retry_on_timeout: bool | None = None,
         sensitive_output: bool = False,
         display_output: bool | None = None,
         output_filter: Any = None,
@@ -564,8 +565,18 @@ class UpdateContext:
                 return 0, last_out, last_err
 
             failure_text = f"{last_out}\n{last_err}"
-            retryable = last_code == 124 or detect_warning(failure_text) is not None
+            allow_timeout_retry = (
+                (effective_timeout <= 600)
+                if retry_on_timeout is None
+                else retry_on_timeout
+            )
+            retryable = (
+                allow_timeout_retry
+                if last_code == 124
+                else detect_warning(failure_text) is not None
+            )
             if attempt < attempts - 1 and retryable:
+                self.last_activity_time = time.monotonic()
                 time.sleep(retry_delay)
                 continue
             break

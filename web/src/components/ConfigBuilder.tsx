@@ -2,10 +2,12 @@
 
 import { useState, useMemo } from "react";
 import { ModuleMeta } from "@/types/metadata";
+import { formatTimeoutBadge } from "./ModuleCard";
 import {
   Copy,
   Download,
   Check,
+  Clock,
   Settings2,
   Sliders,
   Shield,
@@ -53,7 +55,17 @@ interface ConfigBuilderProps {
 export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
   // General options
   const [cooldownHours, setCooldownHours] = useState(12);
-  const [commandTimeout, setCommandTimeout] = useState(180);
+  const [useGlobalTimeout, setUseGlobalTimeout] = useState(false);
+  const [commandTimeout, setCommandTimeout] = useState(300);
+  const [moduleTimeouts, setModuleTimeouts] = useState<Record<string, number>>(
+    {},
+  );
+  const [timeoutModuleKey, setTimeoutModuleKey] = useState(
+    () => modules[0]?.key || "system",
+  );
+  const [timeoutSeconds, setTimeoutSeconds] = useState(
+    () => modules[0]?.default_timeout || 1800,
+  );
   const [reboot, setReboot] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [verbose, setVerbose] = useState(false);
@@ -149,6 +161,24 @@ export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
     setGitRepoInput("");
   };
 
+  const handleSelectTimeoutModule = (key: string) => {
+    setTimeoutModuleKey(key);
+    const found = modules.find((m) => m.key === key);
+    if (found?.default_timeout) {
+      setTimeoutSeconds(found.default_timeout);
+    }
+  };
+
+  const handleSetModuleTimeout = () => {
+    const key = timeoutModuleKey.trim().toLowerCase();
+    const secs = Math.max(
+      10,
+      Math.min(7200, Math.trunc(timeoutSeconds || 180)),
+    );
+    if (!key) return;
+    setModuleTimeouts((prev) => ({ ...prev, [key]: secs }));
+  };
+
   const handleAddCustomCommand = () => {
     const name = cmdName.trim();
     const command = cmdExec.trim();
@@ -185,7 +215,9 @@ export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
       "",
       "[misc]",
       `cooldown_hours = ${cooldownHours}`,
-      `command_timeout = ${commandTimeout}`,
+      useGlobalTimeout
+        ? `command_timeout = ${commandTimeout}`
+        : `# command_timeout = ${commandTimeout}`,
       "",
       "[behavior]",
       `reboot = ${reboot}`,
@@ -239,10 +271,19 @@ export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
     }
     lines.push("");
     lines.push("[timeouts]");
-    lines.push("# Per-module timeout overrides in seconds (keys or aliases)");
-    lines.push("# system = 1800");
-    lines.push("# flatpak = 900");
-    lines.push("# brew = 900");
+    const timeoutEntries = Object.entries(moduleTimeouts).sort(([a], [b]) =>
+      a.localeCompare(b),
+    );
+    if (timeoutEntries.length > 0) {
+      timeoutEntries.forEach(([key, secs]) => {
+        lines.push(`${key} = ${secs}`);
+      });
+    } else {
+      lines.push("# Per-module timeout overrides in seconds (keys or aliases)");
+      lines.push("# system = 1800");
+      lines.push("# flatpak = 900");
+      lines.push("# brew = 900");
+    }
     lines.push("");
     lines.push("[git]");
     if (gitRepos.length > 0) {
@@ -303,7 +344,9 @@ export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
     return lines.join("\n");
   }, [
     cooldownHours,
+    useGlobalTimeout,
     commandTimeout,
+    moduleTimeouts,
     reboot,
     quiet,
     verbose,
@@ -532,12 +575,17 @@ echo "Saved configuration to \${XDG_CONFIG_HOME:-\$HOME/.config}/sysupdate/confi
               />
             </label>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="space-y-3 pt-1 border-t border-zinc-850/60">
               <div>
-                <label className="block text-[11px] text-zinc-400 font-mono">
+                <label
+                  htmlFor="cooldown-hours-input"
+                  className="block text-[11px] text-zinc-400 font-mono"
+                >
                   cooldown_hours
                 </label>
                 <input
+                  id="cooldown-hours-input"
+                  name="cooldown_hours"
                   type="number"
                   min={0}
                   max={72}
@@ -554,24 +602,170 @@ echo "Saved configuration to \${XDG_CONFIG_HOME:-\$HOME/.config}/sysupdate/confi
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] text-zinc-400 font-mono">
-                  command_timeout (s)
-                </label>
+              <label className="flex items-center justify-between cursor-pointer pt-1 border-t border-zinc-850/60">
+                <div>
+                  <span className="font-medium text-zinc-300">
+                    Global timeout override
+                  </span>
+                  <p className="text-[11px] text-zinc-500">
+                    Override tailored per-module defaults with one limit
+                  </p>
+                </div>
                 <input
-                  type="number"
-                  min={30}
-                  max={3600}
-                  step={30}
-                  value={commandTimeout}
-                  onChange={(e) =>
-                    setCommandTimeout(Number(e.target.value) || 180)
-                  }
-                  className="mt-1 w-full rounded border border-zinc-750 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-200 outline-none focus:border-zinc-500"
+                  type="checkbox"
+                  checked={useGlobalTimeout}
+                  onChange={(e) => setUseGlobalTimeout(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 accent-emerald-500"
                 />
-              </div>
+              </label>
+
+              {useGlobalTimeout && (
+                <div>
+                  <label
+                    htmlFor="command-timeout-input"
+                    className="block text-[11px] text-zinc-400 font-mono"
+                  >
+                    command_timeout (s)
+                  </label>
+                  <input
+                    id="command-timeout-input"
+                    name="command_timeout"
+                    type="number"
+                    min={30}
+                    max={3600}
+                    step={30}
+                    value={commandTimeout}
+                    onChange={(e) =>
+                      setCommandTimeout(
+                        Math.max(
+                          30,
+                          Math.min(3600, Number(e.target.value) || 300),
+                        ),
+                      )
+                    }
+                    className="mt-1 w-full rounded border border-zinc-750 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-200 outline-none focus:border-zinc-500"
+                  />
+                </div>
+              )}
             </div>
           </div>
+        </div>
+
+        {/* Per-Module Timeouts */}
+        <div className="rounded border border-zinc-800 bg-[#0c0c0e] p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-zinc-850 pb-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+              <Clock className="h-3.5 w-3.5 text-cyan-400" />
+              <span>Per-Module Timeouts</span>
+            </div>
+            <span className="font-mono text-[11px] text-zinc-500">
+              {Object.keys(moduleTimeouts).length} overrides
+            </span>
+          </div>
+
+          <p className="text-[11px] text-zinc-500">
+            Each module ships with a calibrated default (for example{" "}
+            <code className="text-zinc-300">system = 30m</code>,{" "}
+            <code className="text-zinc-300">flatpak = 15m</code>). Add entries
+            only when customizing specific modules.
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-end">
+            <div className="sm:col-span-7">
+              <label
+                htmlFor="timeout-module-select"
+                className="block text-[11px] text-zinc-400 font-mono mb-1"
+              >
+                Module
+              </label>
+              <select
+                id="timeout-module-select"
+                name="timeout_module"
+                value={timeoutModuleKey}
+                onChange={(e) => handleSelectTimeoutModule(e.target.value)}
+                className="w-full rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] font-mono text-zinc-200 outline-none focus:border-zinc-500"
+              >
+                {modules.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.name} ({m.key} · {formatTimeoutBadge(m.default_timeout)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-3">
+              <label
+                htmlFor="timeout-seconds-input"
+                className="block text-[11px] text-zinc-400 font-mono mb-1"
+              >
+                Seconds
+              </label>
+              <input
+                id="timeout-seconds-input"
+                name="timeout_seconds"
+                type="number"
+                min={10}
+                max={7200}
+                step={30}
+                value={timeoutSeconds}
+                onChange={(e) =>
+                  setTimeoutSeconds(Number(e.target.value) || 60)
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSetModuleTimeout();
+                  }
+                }}
+                className="w-full rounded border border-zinc-750 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-200 outline-none focus:border-zinc-500"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={handleSetModuleTimeout}
+                className="w-full flex items-center justify-center gap-1 rounded border border-zinc-750 bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700 transition-colors"
+              >
+                <Plus className="h-3 w-3" />
+                <span>Set</span>
+              </button>
+            </div>
+          </div>
+
+          {Object.keys(moduleTimeouts).length > 0 && (
+            <div className="divide-y divide-zinc-850/60 rounded border border-zinc-800 bg-zinc-950/60 font-mono text-[11px]">
+              {Object.entries(moduleTimeouts)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([key, secs]) => (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between px-2.5 py-1.5"
+                  >
+                    <span className="text-zinc-300">
+                      <span className="text-emerald-400">{key}</span> = {secs}s{" "}
+                      <span className="text-zinc-500">
+                        ({formatTimeoutBadge(secs)})
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setModuleTimeouts((prev) => {
+                          const next = { ...prev };
+                          delete next[key];
+                          return next;
+                        })
+                      }
+                      aria-label={`Remove timeout override for ${key}`}
+                      className="text-zinc-500 hover:text-red-400 transition-colors ml-2"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
 
         {/* Desktop Notifications */}
@@ -763,7 +957,7 @@ echo "Saved configuration to \${XDG_CONFIG_HOME:-\$HOME/.config}/sysupdate/confi
               value={gitRepoInput}
               onChange={(e) => setGitRepoInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleAddGitRepo();
                 }
@@ -842,7 +1036,7 @@ echo "Saved configuration to \${XDG_CONFIG_HOME:-\$HOME/.config}/sysupdate/confi
               value={cmdExec}
               onChange={(e) => setCmdExec(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleAddCustomCommand();
                 }

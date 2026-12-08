@@ -170,6 +170,46 @@ class CommandLoggingTests(unittest.TestCase):
         self.assertEqual(context.command_log[0]["returncode"], 124)
         self.assertEqual(context.command_log[1]["returncode"], 0)
 
+    def test_long_timeout_commands_do_not_retry_on_timeout_but_retry_transient_warnings(
+        self,
+    ):
+        import subprocess as real_subprocess
+
+        context = UpdateContext()
+
+        with patch(
+            "modules.base.subprocess.run",
+            side_effect=real_subprocess.TimeoutExpired(cmd=["dnf"], timeout=1800),
+        ) as mock_timeout:
+            code, _, _ = context.run_cmd(
+                ["dnf", "upgrade"], timeout=1800, retries=1, retry_delay=0
+            )
+            self.assertEqual(code, 124)
+            self.assertEqual(mock_timeout.call_count, 1)
+
+        transient_fail = subprocess.CompletedProcess(
+            args=["dnf", "upgrade"],
+            returncode=1,
+            stdout="",
+            stderr="Error: database is locked by another instance\n",
+        )
+        transient_ok = subprocess.CompletedProcess(
+            args=["dnf", "upgrade"],
+            returncode=0,
+            stdout="Nothing to do.\n",
+            stderr="",
+        )
+        with patch(
+            "modules.base.subprocess.run",
+            side_effect=[transient_fail, transient_ok],
+        ) as mock_transient:
+            code2, out2, _ = context.run_cmd(
+                ["dnf", "upgrade"], timeout=1800, retries=1, retry_delay=0
+            )
+            self.assertEqual(code2, 0)
+            self.assertIn("Nothing to do", out2)
+            self.assertEqual(mock_transient.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

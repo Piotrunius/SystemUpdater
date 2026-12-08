@@ -93,6 +93,7 @@ def export_metadata(output_path: str | None = None) -> dict[str, Any]:
                 "category": m.category,
                 "description": getattr(m, "description", "").strip(),
                 "requires_sudo": bool(getattr(m, "requires_sudo", False)),
+                "default_timeout": int(getattr(m, "default_timeout", 180)),
                 "unit_name": getattr(m, "unit_name", "package"),
                 "unit_name_plural": getattr(m, "unit_name_plural", "packages"),
                 "platform": get_platform(m.key),
