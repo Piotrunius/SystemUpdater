@@ -108,6 +108,62 @@ Transaction Summary:
         self.assertEqual(result.details, ["Steam Art Manager"])
 
     @patch("modules.base.urllib.request.urlopen")
+    def test_gearlever_reports_running_appimage_as_skipped_not_updated(
+        self, mock_urlopen
+    ):
+        mock_resp = Mock()
+        mock_resp.headers = {"x-ratelimit-remaining": "50"}
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        context = UpdateContext()
+        context.run_cmd = Mock(
+            return_value=(
+                0,
+                '{"schema_version": 1, "updates": [{"name": "Antigravity", "path": "/home/user/AppImages/antigravity.appimage", "running": true}]}',
+                "",
+            )
+        )
+
+        result = GearLeverModule().run(context)
+
+        self.assertEqual(result.status, "unchanged")
+        self.assertEqual(result.message, "1 update skipped (running)")
+        self.assertEqual(result.details, [])
+        self.assertEqual(context.run_cmd.call_count, 1)
+
+    @patch("modules.base.urllib.request.urlopen")
+    def test_gearlever_filters_out_apps_skipped_during_update_output(
+        self, mock_urlopen
+    ):
+        mock_resp = Mock()
+        mock_resp.headers = {"x-ratelimit-remaining": "50"}
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        context = UpdateContext()
+        context.run_cmd = Mock(
+            side_effect=[
+                (
+                    0,
+                    '{"schema_version": 1, "updates": [{"name": "Antigravity", "path": "/home/user/AppImages/antigravity.appimage"}, {"name": "Obsidian", "path": "/home/user/AppImages/obsidian.appimage"}]}',
+                    "",
+                ),
+                (
+                    0,
+                    "/home/user/AppImages/antigravity.appimage was skipped because the application is running; use --force to skip this check.\nUpdated Obsidian\n",
+                    "",
+                ),
+            ]
+        )
+
+        result = GearLeverModule().run(context)
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.message, "1 appimage updated")
+        self.assertEqual(result.details, ["Obsidian"])
+        self.assertEqual(len(result.warnings), 1)
+        self.assertIn("Antigravity", result.warnings[0])
+
+    @patch("modules.base.urllib.request.urlopen")
     def test_protonplus_skips_when_github_api_rate_limited(self, mock_urlopen):
         from email.message import Message
 

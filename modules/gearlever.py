@@ -74,6 +74,27 @@ class GearLeverModule(BaseModule):
         if not updates:
             return StepResult("unchanged")
 
+        skipped_running: list[str] = []
+        updatable: list[dict[str, object]] = []
+        for update in updates:
+            name = str(update.get("name") or "appimage")
+            if update.get("running") is True:
+                skipped_running.append(name)
+            else:
+                updatable.append(update)
+
+        if not updatable:
+            count_skip = len(skipped_running)
+            warnings = [
+                f"{name} skipped because the application is running"
+                for name in skipped_running
+            ]
+            return StepResult(
+                "unchanged",
+                f"{count_skip} update{'s' if count_skip != 1 else ''} skipped (running)",
+                warnings=warnings,
+            )
+
         up_code, up_out, up_err = ctx.run_cmd(
             [
                 "flatpak",
@@ -100,10 +121,41 @@ class GearLeverModule(BaseModule):
                 error_output=up_err or up_out,
             )
 
-        details = [str(update.get("name") or "appimage") for update in updates]
-        count = len(details)
+        skipped_lines = [
+            line.strip()
+            for line in up_combined.splitlines()
+            if "was skipped because the application is running" in line.casefold()
+        ]
+        updated_names: list[str] = []
+        for update in updatable:
+            name = str(update.get("name") or "appimage")
+            path = str(update.get("path") or "")
+            was_skipped = any(
+                (path and path in line) or (name and name.casefold() in line.casefold())
+                for line in skipped_lines
+            )
+            if was_skipped:
+                skipped_running.append(name)
+            else:
+                updated_names.append(name)
+
+        warnings = [
+            f"{name} skipped because the application is running"
+            for name in dict.fromkeys(skipped_running)
+        ]
+
+        if not updated_names:
+            count_skip = len(warnings) or len(updates)
+            return StepResult(
+                "unchanged",
+                f"{count_skip} update{'s' if count_skip != 1 else ''} skipped (running)",
+                warnings=warnings,
+            )
+
+        count = len(updated_names)
         return StepResult(
             "ok",
             f"{count} appimage{'s' if count != 1 else ''} updated",
-            details=details,
+            details=updated_names,
+            warnings=warnings,
         )
