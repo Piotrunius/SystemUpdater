@@ -25,6 +25,10 @@ brew install systemupdater`;
     },
     { cmd: "sysupdate --skip docker", desc: "Skip container updates" },
     {
+      cmd: "sysupdate --status",
+      desc: "Inspect an active update session from another terminal",
+    },
+    {
       cmd: "sysupdate --history",
       desc: "Show recent update logs and upgraded counts",
     },

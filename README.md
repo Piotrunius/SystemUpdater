@@ -127,6 +127,7 @@ sysupdate --only dnf,brew        # Run specific modules or aliases only
 sysupdate -c dev                 # Update a single category (system, containers, dev, gaming)
 sysupdate --no-sudo              # Skip privileged modules without prompting for sudo
 sysupdate --retry-failed         # Re-run only modules that failed in the latest recorded run
+sysupdate --status               # Inspect an active update session from another terminal
 sysupdate --last                 # Inspect logs and statuses from the most recent run
 sysupdate --reboot               # Reboot automatically after summary/history if required
 ```
@@ -155,6 +156,7 @@ sysupdate --reboot               # Reboot automatically after summary/history if
 | `--config PATH`                             | Use a configuration file at a custom path                                          |
 | `--edit-config`                             | Open the configuration file in `$EDITOR`                                           |
 | `-l`, `--list`                              | List registered modules and check availability                                     |
+| `--status`                                  | Inspect the currently running update session                                       |
 | `-r`, `--reboot`, `--no-reboot`             | Reboot after the summary and history are saved if updates require it               |
 | `--no-history`                              | Do not record this run or its command logs in history                              |
 | `--history [COUNT]`                         | List recent runs (default 10, maximum 30)                                          |
@@ -222,7 +224,7 @@ The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/c
 # Minimum hours between protective Btrfs snapshots (default: 12)
 # cooldown_hours = 12
 
-# Maximum seconds allowed per update command before timing out (default: 180)
+# Global command timeout override in seconds (overrides per-module defaults)
 # command_timeout = 300
 
 [behavior]
@@ -275,6 +277,13 @@ The default configuration file is `${XDG_CONFIG_HOME:-$HOME/.config}/sysupdate/c
 # Skip selected categories by default
 # skip = ["gaming"]
 
+[timeouts]
+# Override per-module timeouts in seconds using module keys or aliases (run `sysupdate --list`)
+# Each module ships with an optimized default (e.g. system=1800, flatpak=900, brew=900, cargo=1200)
+# system = 1800
+# flatpak = 900
+# brew = 900
+
 [git]
 # Local repositories to pull during an update run
 # repos = ["~/dotfiles", "~/Projects/my-app"]
@@ -306,7 +315,7 @@ Detection leverages dynamic native OS tooling where available (`dnf needs-restar
 
 ## Run history
 
-Run history is stored under `~/.local/state/sysupdate/history/`, or `$XDG_STATE_HOME/sysupdate/history/` when set, retaining the last 30 runs with private permissions (`0700` directory, `0600` files). `sysupdate --history` lists saved runs, `sysupdate --last` opens the latest run log directly, and `sysupdate --show-log RUN_ID` inspects any saved run.
+Run history is stored under `~/.local/state/sysupdate/history/`, or `$XDG_STATE_HOME/sysupdate/history/` when set, retaining the last 30 runs with private permissions (`0700` directory, `0600` files). `sysupdate --history` lists saved runs, `sysupdate --last` opens the latest run log directly, and `sysupdate --show-log RUN_ID` inspects any saved run. While an update is in progress, `sysupdate --status` inspects the active step, timeout remaining, command, and recent redacted output from another terminal via `$XDG_RUNTIME_DIR/sysupdate.status.json` (`0600`).
 
 <details>
 <summary>Automatic secret redaction layers in captured logs</summary>

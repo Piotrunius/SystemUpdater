@@ -238,6 +238,12 @@ export function ConfigBuilder({ modules, categories }: ConfigBuilderProps) {
       lines.push("# skip = []");
     }
     lines.push("");
+    lines.push("[timeouts]");
+    lines.push("# Per-module timeout overrides in seconds (keys or aliases)");
+    lines.push("# system = 1800");
+    lines.push("# flatpak = 900");
+    lines.push("# brew = 900");
+    lines.push("");
     lines.push("[git]");
     if (gitRepos.length > 0) {
       lines.push("repos = [");
@@ -555,7 +561,7 @@ echo "Saved configuration to \${XDG_CONFIG_HOME:-\$HOME/.config}/sysupdate/confi
                 <input
                   type="number"
                   min={30}
-                  max={1800}
+                  max={3600}
                   step={30}
                   value={commandTimeout}
                   onChange={(e) =>

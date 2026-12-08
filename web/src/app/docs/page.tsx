@@ -187,6 +187,15 @@ sysupdate --generate-completion zsh`;
             </p>
           </div>
           <div className="rounded border border-zinc-800 bg-[#0c0c0e] p-3 space-y-1">
+            <code className="font-mono text-zinc-200 font-semibold">
+              [timeouts]
+            </code>
+            <p className="text-[11px] text-zinc-400">
+              Per-module timeout overrides in seconds using module keys or
+              aliases.
+            </p>
+          </div>
+          <div className="rounded border border-zinc-800 bg-[#0c0c0e] p-3 space-y-1">
             <code className="font-mono text-zinc-200 font-semibold">[git]</code>
             <p className="text-[11px] text-zinc-400">
               Local git repositories to pull and update during the run.
