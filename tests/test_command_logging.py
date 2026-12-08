@@ -75,6 +75,45 @@ class CommandLoggingTests(unittest.TestCase):
             context.run_cmd(["dnf", "check"], timeout=30, read_only=True)
             self.assertEqual(mock_run.call_args.kwargs["timeout"], 30)
 
+    def test_per_module_timeout_resolution_and_precedence(self):
+        from modules.nobara import SystemPackagesModule
+        from modules.terminal_tools import TealdeerModule
+
+        dnf_mod = SystemPackagesModule()
+        tldr_mod = TealdeerModule()
+
+        completed = subprocess.CompletedProcess(
+            args=["cmd"], returncode=0, stdout="", stderr=""
+        )
+
+        # Without overrides, module_scope uses module.default_timeout when timeout is omitted
+        ctx_default = UpdateContext()
+        with (
+            patch("modules.base.subprocess.run", return_value=completed) as mock_run,
+            ctx_default.module_scope(dnf_mod),
+        ):
+            ctx_default.run_cmd(["dnf", "upgrade"])
+            self.assertEqual(mock_run.call_args.kwargs["timeout"], 1800)
+            ctx_default.run_cmd(["dnf", "check"], timeout=15, read_only=True)
+            self.assertEqual(mock_run.call_args.kwargs["timeout"], 15)
+
+        # Per-module override takes precedence over global default_timeout (matching key or alias)
+        ctx_override = UpdateContext(
+            default_timeout=240,
+            module_timeouts={"dnf": 2400},
+        )
+        with patch("modules.base.subprocess.run", return_value=completed) as mock_run:
+            with ctx_override.module_scope(dnf_mod):
+                ctx_override.run_cmd(["dnf", "upgrade"], timeout=1800)
+                self.assertEqual(mock_run.call_args.kwargs["timeout"], 2400)
+                ctx_override.run_cmd(["dnf", "check"], timeout=15, read_only=True)
+                self.assertEqual(mock_run.call_args.kwargs["timeout"], 15)
+
+            # Unlisted module falls back to global default_timeout
+            with ctx_override.module_scope(tldr_mod):
+                ctx_override.run_cmd(["tldr", "--update"], timeout=60)
+                self.assertEqual(mock_run.call_args.kwargs["timeout"], 240)
+
     def test_popen_retries_after_timeout(self):
         import subprocess as real_subprocess
 

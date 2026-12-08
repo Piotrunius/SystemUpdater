@@ -66,7 +66,7 @@ class GemModuleTests(unittest.TestCase):
                 "update",
                 "--no-document",
             ],
-            timeout=180,
+            timeout=300,
         )
 
     def test_gem_linux_system_ruby_uses_user_install(self):
@@ -84,7 +84,7 @@ class GemModuleTests(unittest.TestCase):
         self.assertEqual(result.status, "ok")
         context.run_cmd.assert_called_once_with(
             ["/usr/bin/gem", "update", "--user-install", "--no-document"],
-            timeout=180,
+            timeout=300,
         )
 
     def test_gem_macos_system_ruby_availability_returns_no_targets(self):

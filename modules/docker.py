@@ -9,6 +9,7 @@ class DockerModule(BaseModule):
     description = "Pulls latest versions of all locally tracked Docker container images"
     unit_name = "image"
     unit_name_plural = "images"
+    default_timeout = 600
 
     @staticmethod
     def _parse_pullable_images(output: str) -> list[str]:
@@ -75,7 +76,10 @@ class DockerModule(BaseModule):
 
         for img in images:
             p_code, p_out, p_err = ctx.run_cmd(
-                ["docker", "pull", img], retries=1, retry_delay=3.0
+                ["docker", "pull", img],
+                timeout=self.default_timeout,
+                retries=1,
+                retry_delay=3.0,
             )
             if p_code != 0:
                 errors.append(f"{img}: {p_err or p_out}")

@@ -13,6 +13,7 @@ class DistroboxModule(BaseModule):
     )
     unit_name = "container"
     unit_name_plural = "containers"
+    default_timeout = 900
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("distrobox") is None:
@@ -37,7 +38,9 @@ class DistroboxModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["distrobox", "upgrade", "--all"])
+        code, out, err = ctx.run_cmd(
+            ["distrobox", "upgrade", "--all"], timeout=self.default_timeout
+        )
 
         if code != 0:
             return StepResult(

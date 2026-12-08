@@ -32,6 +32,7 @@ class SnapshotModule(BaseModule):
         "Creates a protective system snapshot via Snapper or Timeshift before updates"
     )
     requires_sudo = True
+    default_timeout = 180
 
     def __init__(self, cooldown_hours: int = 12):
         self.cooldown_hours = cooldown_hours
@@ -99,7 +100,7 @@ class SnapshotModule(BaseModule):
                     "system-updater",
                     "--scripted",
                 ],
-                timeout=180,
+                timeout=self.default_timeout,
             )
             failure_msg = "Failed to create Timeshift snapshot"
         else:

@@ -11,7 +11,7 @@ class FakeContext:
         self.output = output
         self.returncode = returncode
 
-    def run_cmd(self, command):
+    def run_cmd(self, command, timeout=None, **_kwargs):
         return self.returncode, self.output, ""
 
 

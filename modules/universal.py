@@ -12,12 +12,15 @@ class SnapModule(BaseModule):
     category = "Containers & Packages"
     description = "Updates installed Snap packages via snap refresh"
     requires_sudo = True
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("snap") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["sudo", "snap", "refresh"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["sudo", "snap", "refresh"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "snap refresh failed", error_output=err or out)
 
@@ -32,6 +35,7 @@ class NixModule(BaseModule):
     key = "nix"
     category = "Containers & Packages"
     description = "Updates Nix package channels and user environment"
+    default_timeout = 900
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("nix-channel") is not None and ctx.which("nix-env") is not None
@@ -47,7 +51,7 @@ class NixModule(BaseModule):
                 error_output=channel_err or channel_out,
             )
 
-        code, out, err = ctx.run_cmd(["nix-env", "-u"], timeout=300)
+        code, out, err = ctx.run_cmd(["nix-env", "-u"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "nix-env update failed", error_output=err or out)
 

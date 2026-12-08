@@ -5,7 +5,7 @@
 # Minimum hours between protective Btrfs root snapshots (default: 12)
 # cooldown_hours = 12
 
-# Maximum command timeout in seconds (default: 180)
+# Global command timeout override in seconds (overrides per-module defaults)
 # command_timeout = 300
 
 [behavior]
@@ -57,6 +57,13 @@
 
 # Skip selected categories by default
 # skip = ["gaming"]
+
+[timeouts]
+# Override per-module timeouts in seconds using module keys or aliases (run `sysupdate --list`)
+# Each module ships with an optimized default (e.g. system=1800, flatpak=900, brew=900, cargo=1200)
+# system = 1800
+# flatpak = 900
+# brew = 900
 
 [git]
 # List of local git repositories to pull during the update

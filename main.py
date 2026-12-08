@@ -784,6 +784,7 @@ def main():
         verbose=False,
         use_color=use_color,
         default_timeout=cfg.command_timeout,
+        module_timeouts=cfg.module_timeouts,
     )
     all_modules: list[BaseModule] = get_all_modules(cfg)
 
@@ -1024,9 +1025,10 @@ def main():
                             self_update_printed = True
                     command_start = len(ctx.command_log)
                     try:
-                        step_res = ui.run_step(
-                            m.name, lambda mod=m: mod.run(ctx), ctx=ctx, module=m
-                        )
+                        with ctx.module_scope(m):
+                            step_res = ui.run_step(
+                                m.name, lambda mod=m: mod.run(ctx), ctx=ctx, module=m
+                            )
                     except KeyboardInterrupt:
                         results.append(
                             {

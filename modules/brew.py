@@ -30,6 +30,7 @@ class BrewModule(BaseModule):
     key = "brew"
     category = "Containers & Packages"
     description = "Updates Homebrew taps, formulae, and desktop casks"
+    default_timeout = 900
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return find_brew_bin(ctx) is not None
@@ -72,7 +73,7 @@ class BrewModule(BaseModule):
         brew_bin = find_brew_bin(ctx) or "brew"
 
         # 1. brew update
-        u_code, u_out, u_err = ctx.run_cmd([brew_bin, "update"])
+        u_code, u_out, u_err = ctx.run_cmd([brew_bin, "update"], timeout=180)
         if u_code != 0:
             return StepResult(
                 "error",
@@ -81,8 +82,12 @@ class BrewModule(BaseModule):
             )
 
         # 2. brew upgrade (formulae and casks)
-        up_code, up_out, up_err = ctx.run_cmd([brew_bin, "upgrade"])
-        cask_code, cask_out, cask_err = ctx.run_cmd([brew_bin, "upgrade", "--cask"])
+        up_code, up_out, up_err = ctx.run_cmd(
+            [brew_bin, "upgrade"], timeout=self.default_timeout
+        )
+        cask_code, cask_out, cask_err = ctx.run_cmd(
+            [brew_bin, "upgrade", "--cask"], timeout=self.default_timeout
+        )
 
         combined_out = (up_out or "") + "\n" + (cask_out or "")
 

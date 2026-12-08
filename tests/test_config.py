@@ -174,6 +174,28 @@ class ConfigTests(unittest.TestCase):
         self.assertIn("behavior.quie", config.warnings[1])
         self.assertIn("quiet", config.warnings[1])
 
+    def test_loads_per_module_timeouts(self):
+        config = self.load_config(
+            "[timeouts]\nsystem = 2400\nFlatpak = 1200\nbrew = 600\n"
+        )
+        self.assertIsNone(config.load_error)
+        self.assertEqual(config.warnings, [])
+        self.assertEqual(
+            config.module_timeouts,
+            {"system": 2400, "flatpak": 1200, "brew": 600},
+        )
+
+    def test_rejects_invalid_per_module_timeout(self):
+        config = self.load_config("[timeouts]\nsystem = 0\n")
+        self.assertIsNotNone(config.load_error)
+        assert config.load_error is not None
+        self.assertIn("timeouts.system", config.load_error)
+        self.assertEqual(config.module_timeouts, {})
+
+        bool_config = self.load_config("[timeouts]\nsystem = true\n")
+        self.assertIsNotNone(bool_config.load_error)
+        self.assertEqual(bool_config.module_timeouts, {})
+
 
 if __name__ == "__main__":
     unittest.main()

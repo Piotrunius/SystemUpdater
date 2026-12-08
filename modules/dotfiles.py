@@ -14,6 +14,7 @@ class ChezmoiModule(BaseModule):
     key = "chezmoi"
     category = "Development Environment"
     description = "Updates managed dotfiles via chezmoi update"
+    default_timeout = 120
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("chezmoi") is None:
@@ -31,7 +32,9 @@ class ChezmoiModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["chezmoi", "update", "--no-tty"], timeout=120)
+        code, out, err = ctx.run_cmd(
+            ["chezmoi", "update", "--no-tty"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "chezmoi update failed", error_output=err or out)
 
@@ -47,12 +50,13 @@ class YadmModule(BaseModule):
     key = "yadm"
     category = "Development Environment"
     description = "Updates dotfiles via yadm pull"
+    default_timeout = 120
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("yadm") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["yadm", "pull"], timeout=120)
+        code, out, err = ctx.run_cmd(["yadm", "pull"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "yadm pull failed", error_output=err or out)
 

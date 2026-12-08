@@ -56,7 +56,7 @@ class ApkModuleTests(unittest.TestCase):
 
         self.assertEqual(result.status, "unchanged")
         context.run_cmd.assert_called_once_with(
-            ["pacman", "-Syu", "--noconfirm"], timeout=600
+            ["pacman", "-Syu", "--noconfirm"], timeout=1800
         )
 
     def test_bootc_and_rpm_ostree_modules(self):

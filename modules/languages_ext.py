@@ -13,6 +13,7 @@ class PipenvModule(BaseModule):
     key = "pipenv"
     category = "Development Environment"
     description = "Updates pipenv packaging tool"
+    default_timeout = 240
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("pipenv") is not None
@@ -20,7 +21,7 @@ class PipenvModule(BaseModule):
     def run(self, ctx: UpdateContext) -> StepResult:
         pip_bin = ctx.which("pip3") or ctx.which("pip") or "pip"
         code, out, err = ctx.run_cmd(
-            [pip_bin, "install", "--upgrade", "pipenv"], timeout=180
+            [pip_bin, "install", "--upgrade", "pipenv"], timeout=self.default_timeout
         )
         if code != 0:
             combined = f"{out}\n{err}".lower()
@@ -40,6 +41,7 @@ class PyenvModule(BaseModule):
     category = "Development Environment"
     description = "Updates pyenv and python definitions via pyenv update"
     is_single_entity = True
+    default_timeout = 120
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if ctx.which("pyenv") is not None:
@@ -47,7 +49,7 @@ class PyenvModule(BaseModule):
         return os.path.isdir(os.path.expanduser("~/.pyenv/plugins/pyenv-update"))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["pyenv", "update"], timeout=120)
+        code, out, err = ctx.run_cmd(["pyenv", "update"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "pyenv update failed", error_output=err or out)
 
@@ -63,6 +65,7 @@ class SdkmanModule(BaseModule):
     category = "Development Environment"
     description = "Updates SDKMAN tool and installed candidate versions"
     is_single_entity = True
+    default_timeout = 300
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return os.path.isfile(os.path.expanduser("~/.sdkman/bin/sdkman-init.sh"))
@@ -73,7 +76,7 @@ class SdkmanModule(BaseModule):
             "-c",
             'source "$HOME/.sdkman/bin/sdkman-init.sh" && sdk selfupdate && sdk update',
         ]
-        code, out, err = ctx.run_cmd(cmd, timeout=180)
+        code, out, err = ctx.run_cmd(cmd, timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "sdkman update failed", error_output=err or out)
 
@@ -94,12 +97,13 @@ class GhcupModule(BaseModule):
     category = "Development Environment"
     description = "Updates Haskell GHCup toolchain manager"
     is_single_entity = True
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("ghcup") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["ghcup", "upgrade"], timeout=180)
+        code, out, err = ctx.run_cmd(["ghcup", "upgrade"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "ghcup upgrade failed", error_output=err or out)
 
@@ -118,12 +122,15 @@ class FlutterModule(BaseModule):
     category = "Development Environment"
     description = "Updates Flutter SDK toolchain"
     is_single_entity = True
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("flutter") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["flutter", "upgrade"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["flutter", "upgrade"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "flutter upgrade failed", error_output=err or out

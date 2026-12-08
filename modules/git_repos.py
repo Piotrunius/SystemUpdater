@@ -15,6 +15,7 @@ class GitReposModule(BaseModule):
     key = "git"
     category = "Development Environment"
     description = "Pulls latest commits for repositories configured in config.toml"
+    default_timeout = 90
 
     def __init__(self, config: Config):
         self.config = config
@@ -41,7 +42,8 @@ class GitReposModule(BaseModule):
         for repo_dir in self.config.git_repos:
             repo_name = os.path.basename(repo_dir)
             code, out, err = ctx.run_cmd(
-                ["git", "-C", repo_dir, "pull", "--ff-only"], timeout=60
+                ["git", "-C", repo_dir, "pull", "--ff-only"],
+                timeout=self.default_timeout,
             )
             if code != 0:
                 errors.append(f"{repo_name}: {err or out}")

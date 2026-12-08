@@ -9,8 +9,10 @@ from modules.base import BaseModule, UpdateContext
 from ui import StepResult
 
 
-def _run_vscode_like_update(ctx: UpdateContext, binary: str, label: str) -> StepResult:
-    code, out, err = ctx.run_cmd([binary, "--update-extensions"], timeout=180)
+def _run_vscode_like_update(
+    ctx: UpdateContext, binary: str, label: str, timeout: int = 300
+) -> StepResult:
+    code, out, err = ctx.run_cmd([binary, "--update-extensions"], timeout=timeout)
     if code != 0:
         return StepResult(
             "error", f"{label} extensions update failed", error_output=err or out
@@ -56,6 +58,7 @@ class VsCodeModule(BaseModule):
     description = "Updates installed VS Code extensions"
     unit_name = "extension"
     unit_name_plural = "extensions"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("code") is None:
@@ -87,7 +90,7 @@ class VsCodeModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        return _run_vscode_like_update(ctx, "code", "VS Code")
+        return _run_vscode_like_update(ctx, "code", "VS Code", self.default_timeout)
 
 
 class CursorModule(BaseModule):
@@ -97,6 +100,7 @@ class CursorModule(BaseModule):
     description = "Updates installed Cursor extensions"
     unit_name = "extension"
     unit_name_plural = "extensions"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("cursor") is None:
@@ -128,7 +132,7 @@ class CursorModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        return _run_vscode_like_update(ctx, "cursor", "Cursor")
+        return _run_vscode_like_update(ctx, "cursor", "Cursor", self.default_timeout)
 
 
 class VscodiumModule(BaseModule):
@@ -138,6 +142,7 @@ class VscodiumModule(BaseModule):
     description = "Updates installed VSCodium extensions"
     unit_name = "extension"
     unit_name_plural = "extensions"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("codium") is None:
@@ -169,7 +174,7 @@ class VscodiumModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        return _run_vscode_like_update(ctx, "codium", "VSCodium")
+        return _run_vscode_like_update(ctx, "codium", "VSCodium", self.default_timeout)
 
 
 class HelixModule(BaseModule):
@@ -179,6 +184,7 @@ class HelixModule(BaseModule):
     description = "Updates Helix editor tree-sitter grammars"
     unit_name = "grammar"
     unit_name_plural = "grammars"
+    default_timeout = 300
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("hx") is not None
@@ -190,7 +196,9 @@ class HelixModule(BaseModule):
                 "error", "Helix grammar fetch failed", error_output=err or out
             )
 
-        code_b, out_b, err_b = ctx.run_cmd(["hx", "--grammar", "build"], timeout=180)
+        code_b, out_b, err_b = ctx.run_cmd(
+            ["hx", "--grammar", "build"], timeout=self.default_timeout
+        )
         if code_b != 0:
             return StepResult(
                 "error", "Helix grammar build failed", error_output=err_b or out_b

@@ -19,6 +19,7 @@ class MasModule(BaseModule):
     description = "Updates Mac App Store applications via mas"
     unit_name = "app"
     unit_name_plural = "apps"
+    default_timeout = 900
 
     def _availability(self, ctx: UpdateContext) -> str:
         if not is_macos():
@@ -54,7 +55,9 @@ class MasModule(BaseModule):
             return StepResult("unchanged", "up to date")
 
         # Perform upgrade
-        u_code, u_out, u_err = ctx.run_cmd(["mas", "upgrade"])
+        u_code, u_out, u_err = ctx.run_cmd(
+            ["mas", "upgrade"], timeout=self.default_timeout
+        )
         if u_code != 0:
             return StepResult(
                 "error",

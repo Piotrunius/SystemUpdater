@@ -15,6 +15,7 @@ class ProtonPlusModule(BaseModule):
     )
     unit_name = "runner"
     unit_name_plural = "runners"
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("protonplus") is not None
@@ -25,7 +26,9 @@ class ProtonPlusModule(BaseModule):
         if gh_check is not None:
             return gh_check
 
-        code, out, err = ctx.run_cmd(["protonplus", "update", "all"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["protonplus", "update", "all"], timeout=self.default_timeout
+        )
         combined = (out or "") + "\n" + (err or "")
 
         if (

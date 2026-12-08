@@ -15,6 +15,7 @@ class GearLeverModule(BaseModule):
     description = "Checks and fetches appimage updates via Gear Lever"
     unit_name = "appimage"
     unit_name_plural = "appimages"
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if ctx.which("flatpak") is None:
@@ -83,7 +84,7 @@ class GearLeverModule(BaseModule):
                 "--all",
                 "--yes",
             ],
-            timeout=300,
+            timeout=self.default_timeout,
         )
         up_combined = (up_out or "") + "\n" + (up_err or "")
         if (

@@ -46,6 +46,19 @@ class ModuleRegistryTests(unittest.TestCase):
         self.assertEqual(git_repos.config.git_repos, [str(repo_path)])
         self.assertEqual(custom_task.command, "custom-tool update")
 
+    def test_every_registered_module_declares_explicit_positive_timeout(self):
+        modules = get_all_modules()
+        self.assertGreater(len(modules), 0)
+        for module in modules:
+            cls = module.__class__
+            self.assertIn(
+                "default_timeout",
+                cls.__dict__,
+                f"{cls.__name__} must declare an explicit default_timeout",
+            )
+            self.assertIsInstance(module.default_timeout, int)
+            self.assertGreater(module.default_timeout, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

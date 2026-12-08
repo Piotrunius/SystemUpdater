@@ -13,12 +13,13 @@ class TealdeerModule(BaseModule):
     key = "tldr"
     category = "Development Environment"
     description = "Updates offline tldr pages database via tealdeer"
+    default_timeout = 60
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("tldr") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["tldr", "--update"], timeout=60)
+        code, out, err = ctx.run_cmd(["tldr", "--update"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "tldr update failed", error_output=err or out)
 
@@ -39,6 +40,7 @@ class FisherModule(BaseModule):
     description = "Updates Fish shell plugins via Fisher"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 120
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if ctx.which("fish") is None:
@@ -47,7 +49,9 @@ class FisherModule(BaseModule):
         return os.path.isfile(fisher_path)
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["fish", "-c", "fisher update"], timeout=120)
+        code, out, err = ctx.run_cmd(
+            ["fish", "-c", "fisher update"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "fisher update failed", error_output=err or out)
 
@@ -69,6 +73,7 @@ class ZinitModule(BaseModule):
     description = "Updates Zsh plugins via Zinit"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 180
 
     def is_available(self, ctx: UpdateContext) -> bool:
         zinit_dirs = [
@@ -85,7 +90,7 @@ class ZinitModule(BaseModule):
             "-c",
             "source ~/.local/share/zinit/zinit.git/zinit.zsh 2>/dev/null || source ~/.zinit/bin/zinit.zsh 2>/dev/null; zinit update --parallel",
         ]
-        code, out, err = ctx.run_cmd(cmd, timeout=180)
+        code, out, err = ctx.run_cmd(cmd, timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "zinit update failed", error_output=err or out)
 

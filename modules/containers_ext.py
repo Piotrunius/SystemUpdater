@@ -15,6 +15,7 @@ class PodmanModule(BaseModule):
     description = "Updates containers using podman auto-update"
     unit_name = "container"
     unit_name_plural = "containers"
+    default_timeout = 600
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("podman") is None:
@@ -36,7 +37,9 @@ class PodmanModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["podman", "auto-update"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["podman", "auto-update"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "podman auto-update failed", error_output=err or out
@@ -55,6 +58,7 @@ class VagrantModule(BaseModule):
     description = "Checks and updates installed Vagrant boxes"
     unit_name = "box"
     unit_name_plural = "boxes"
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return self._availability(ctx) == "active"
@@ -76,7 +80,9 @@ class VagrantModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["vagrant", "box", "update"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["vagrant", "box", "update"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "vagrant box update failed", error_output=err or out

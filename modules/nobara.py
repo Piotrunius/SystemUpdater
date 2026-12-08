@@ -82,6 +82,7 @@ class RepoSyncModule(BaseModule):
         "Synchronizes Nobara repository configs, GPG keys, and updater packages"
     )
     requires_sudo = True
+    default_timeout = 300
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if ctx.which("dnf") is None:
@@ -113,7 +114,9 @@ class RepoSyncModule(BaseModule):
             "-q",
         ]
         # Allow 1 retry in case of transient repository network glitch or lock
-        code, out, err = ctx.run_cmd(sync_cmd, timeout=300, retries=1, retry_delay=3.0)
+        code, out, err = ctx.run_cmd(
+            sync_cmd, timeout=self.default_timeout, retries=1, retry_delay=3.0
+        )
 
         if code != 0:
             return StepResult(
@@ -141,6 +144,7 @@ class SystemPackagesModule(BaseModule):
     category = "System Core"
     description = "Performs full DNF system package upgrade"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if os.path.exists("/run/ostree-booted"):
@@ -174,7 +178,7 @@ class SystemPackagesModule(BaseModule):
     def run(self, ctx: UpdateContext) -> StepResult:
         code, out, err = ctx.run_cmd(
             ["sudo", "dnf", "upgrade", "--refresh", "-y"],
-            timeout=600,
+            timeout=self.default_timeout,
             retries=1,
             retry_delay=3.0,
         )

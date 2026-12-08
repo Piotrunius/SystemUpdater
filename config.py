@@ -27,6 +27,7 @@ KNOWN_SECTIONS: dict[str, set[str]] = {
     "notifications": {"enabled", "only_on_error_or_reboot"},
     "modules": {"disable", "skip", "only"},
     "categories": {"only", "skip"},
+    "timeouts": set(),
     "git": {"repos"},
     "pre_commands": set(),
     "commands": set(),
@@ -68,6 +69,7 @@ class Config:
         self.notifications_enabled: bool = False
         self.notifications_only_on_error_or_reboot: bool = False
         self.command_timeout: int | None = None
+        self.module_timeouts: dict[str, int] = {}
         self._explicit_config_path = config_path is not None
         self.config_path: str = (
             os.path.expanduser(config_path) if config_path else DEFAULT_CONFIG_PATH
@@ -100,6 +102,7 @@ class Config:
         self.notifications_enabled = False
         self.notifications_only_on_error_or_reboot = False
         self.command_timeout = None
+        self.module_timeouts.clear()
         self.warnings.clear()
 
     def _warn_unknown_keys(self, section_name: str, section_data: dict[str, object]):
@@ -279,6 +282,26 @@ class Config:
                     ):
                         raise ValueError("categories.skip must be a list of strings")
                     self.skip_categories = [c.lower().strip() for c in skip_cats]
+
+            # Per-module timeouts
+            if "timeouts" in data:
+                timeouts_sec = data["timeouts"]
+                if not isinstance(timeouts_sec, dict):
+                    raise TypeError("[timeouts] must be a TOML table")
+                parsed_timeouts: dict[str, int] = {}
+                for mod_key, timeout_val in timeouts_sec.items():
+                    if (
+                        not isinstance(mod_key, str)
+                        or not mod_key.strip()
+                        or isinstance(timeout_val, bool)
+                        or not isinstance(timeout_val, int)
+                        or timeout_val <= 0
+                    ):
+                        raise ValueError(
+                            f"timeouts.{mod_key} must be a positive integer"
+                        )
+                    parsed_timeouts[mod_key.lower().strip()] = timeout_val
+                self.module_timeouts = parsed_timeouts
 
             # Custom commands sections
             for section_name in ("pre_commands", "commands", "post_commands"):

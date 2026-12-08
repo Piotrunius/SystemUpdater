@@ -16,6 +16,7 @@ class FirmwareModule(BaseModule):
     description = "Checks and applies hardware/UEFI firmware updates via fwupdmgr"
     unit_name = "device"
     unit_name_plural = "devices"
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("fwupdmgr") is not None
@@ -79,10 +80,13 @@ class FirmwareModule(BaseModule):
 
         # Apply updates if available with safe non-blocking staging
         up_code, up_out, up_err = ctx.run_cmd(
-            ["fwupdmgr", "update", "-y", "--no-reboot-check"]
+            ["fwupdmgr", "update", "-y", "--no-reboot-check"],
+            timeout=self.default_timeout,
         )
         if up_code == 0 and "No updates" not in up_out:
-            rb_code, rb_out, _ = ctx.run_cmd(["fwupdmgr", "check-reboot-needed"])
+            rb_code, rb_out, _ = ctx.run_cmd(
+                ["fwupdmgr", "check-reboot-needed"], timeout=30, read_only=True
+            )
             reboot_needed = rb_code == 0 or "reboot is needed" in (rb_out or "").lower()
 
             details = [d.get("Name") for d in devices if d.get("Name")]

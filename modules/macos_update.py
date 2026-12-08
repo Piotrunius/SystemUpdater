@@ -20,6 +20,7 @@ class SoftwareUpdateModule(BaseModule):
     category = "System Core"
     description = "Updates system software and developer tools via softwareupdate"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if platform.system() != "Darwin":
@@ -61,7 +62,9 @@ class SoftwareUpdateModule(BaseModule):
 
         # Install updates with sudo and --agree-to-license to prevent interactive hangs
         install_cmd = ["sudo", sw_bin, "-ia", "--agree-to-license"]
-        ins_code, ins_out, ins_err = ctx.run_cmd(install_cmd, timeout=900)
+        ins_code, ins_out, ins_err = ctx.run_cmd(
+            install_cmd, timeout=self.default_timeout
+        )
         combined_ins = (ins_out or "") + "\n" + (ins_err or "")
 
         if ins_code != 0:

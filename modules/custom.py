@@ -44,6 +44,7 @@ def _parse_status_marker(stdout: str) -> StepResult | None:
 class CustomCommandModule(BaseModule):
     unit_name = "item"
     unit_name_plural = "items"
+    default_timeout = 300
 
     def __init__(
         self,
@@ -65,7 +66,7 @@ class CustomCommandModule(BaseModule):
     def run(self, ctx: UpdateContext) -> StepResult:
         # Execute using bash to support pipes and shell builtins if needed
         cmd = ["bash", "-c", self.command]
-        code, out, err = ctx.run_cmd(cmd, timeout=300)
+        code, out, err = ctx.run_cmd(cmd, timeout=self.default_timeout)
 
         if code != 0:
             return StepResult("error", "Custom command failed", error_output=err or out)

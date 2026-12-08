@@ -140,12 +140,17 @@ class UpdateContext:
         verbose: bool = False,
         use_color: bool | None = None,
         default_timeout: int | None = None,
+        module_timeouts: dict[str, int] | None = None,
     ):
         self.dry_run = dry_run
         self.force = force
         self.verbose = verbose
         self.use_color = colors_enabled() if use_color is None else use_color
         self.default_timeout = default_timeout
+        self.module_timeouts: dict[str, int] = {
+            k.lower().strip(): v for k, v in (module_timeouts or {}).items()
+        }
+        self._active_module: BaseModule | None = None
         self.env = os.environ.copy()
         # Ensure non-interactive, English-locale environment for reliable parsing
         self.env["DEBIAN_FRONTEND"] = "noninteractive"
@@ -162,6 +167,28 @@ class UpdateContext:
         self._logged_output_chars = 0
         self.last_activity_time = time.monotonic()
         self._on_command_start: Callable[[], None] | None = None
+
+    @contextlib.contextmanager
+    def module_scope(self, module: BaseModule | None):
+        """Scope command timeout resolution to the currently executing module."""
+        previous = self._active_module
+        self._active_module = module
+        try:
+            yield
+        finally:
+            self._active_module = previous
+
+    def resolve_module_timeout_override(self, module: BaseModule | None) -> int | None:
+        """Return user-configured timeout override for a module (per-module or global)."""
+        if module is not None and self.module_timeouts:
+            key = getattr(module, "key", "")
+            if key and key.lower() in self.module_timeouts:
+                return self.module_timeouts[key.lower()]
+            for alias in getattr(module, "aliases", ()):
+                alias_low = alias.lower()
+                if alias_low in self.module_timeouts:
+                    return self.module_timeouts[alias_low]
+        return self.default_timeout
 
     def set_substatus(self, msg: str):
         self.last_activity_time = time.monotonic()
@@ -199,13 +226,24 @@ class UpdateContext:
         if env_extra:
             run_env.update(env_extra)
 
-        if self.default_timeout is not None:
+        override_timeout = self.resolve_module_timeout_override(self._active_module)
+        module_default_timeout = (
+            getattr(self._active_module, "default_timeout", None)
+            if self._active_module is not None
+            else None
+        )
+
+        if override_timeout is not None:
             if read_only and timeout is not None:
-                effective_timeout = min(timeout, self.default_timeout)
+                effective_timeout = min(timeout, override_timeout)
             else:
-                effective_timeout = self.default_timeout
+                effective_timeout = override_timeout
+        elif timeout is not None:
+            effective_timeout = timeout
+        elif module_default_timeout is not None:
+            effective_timeout = module_default_timeout
         else:
-            effective_timeout = timeout if timeout is not None else 180
+            effective_timeout = 180
 
         attempts = 1 + max(0, retries)
         show_live_output = True if display_output is None else display_output
@@ -562,6 +600,7 @@ class BaseModule:
     category: str = "General"
     description: str = ""
     requires_sudo: bool = False
+    default_timeout: int = 180
     is_single_entity: bool = False
     unit_name: str = "package"
     unit_name_plural: str = "packages"

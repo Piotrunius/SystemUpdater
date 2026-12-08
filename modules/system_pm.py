@@ -30,6 +30,7 @@ class AptModule(BaseModule):
     category = "System Core"
     description = "Updates system packages via APT"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("apt-get") is not None and ctx.which("dpkg") is not None
@@ -55,7 +56,7 @@ class AptModule(BaseModule):
 
         # 1. Update package lists
         u_code, u_out, u_err = ctx.run_cmd(
-            ["sudo", "apt-get", "update", "-q"], env_extra=env
+            ["sudo", "apt-get", "update", "-q"], env_extra=env, timeout=180
         )
         if u_code != 0:
             refresh_output = u_err or u_out
@@ -82,7 +83,7 @@ class AptModule(BaseModule):
                 "Dpkg::Options::=--force-confold",
             ],
             env_extra=env,
-            timeout=600,
+            timeout=self.default_timeout,
         )
 
         if up_code != 0:
@@ -141,6 +142,7 @@ class PacmanModule(BaseModule):
     category = "System Core"
     description = "Updates system and AUR packages via Pacman / Yay / Paru"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("pacman") is not None
@@ -169,7 +171,7 @@ class PacmanModule(BaseModule):
         else:
             cmd = ["sudo", "pacman", "-Syu", "--noconfirm"]
 
-        code, out, err = ctx.run_cmd(cmd, timeout=600)
+        code, out, err = ctx.run_cmd(cmd, timeout=self.default_timeout)
         if code != 0:
             return StepResult(
                 "error",
@@ -211,6 +213,7 @@ class ZypperModule(BaseModule):
     category = "System Core"
     description = "Updates system packages via Zypper"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("zypper") is not None
@@ -250,7 +253,7 @@ class ZypperModule(BaseModule):
                 subcmd,
                 "--auto-agree-with-licenses",
             ],
-            timeout=600,
+            timeout=self.default_timeout,
         )
 
         if code != 0:
@@ -291,6 +294,7 @@ class ApkModule(BaseModule):
     category = "System Core"
     description = "Updates system packages via APK"
     requires_sudo = True
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("apk") is not None
@@ -305,7 +309,7 @@ class ApkModule(BaseModule):
 
     def run(self, ctx: UpdateContext) -> StepResult:
         code, out, err = ctx.run_cmd(
-            ["sudo", "apk", "upgrade", "--update"], timeout=300
+            ["sudo", "apk", "upgrade", "--update"], timeout=self.default_timeout
         )
         if code != 0:
             return StepResult("error", "apk upgrade failed", error_output=err or out)
@@ -341,6 +345,7 @@ class XbpsModule(BaseModule):
     category = "System Core"
     description = "Updates system packages via XBPS"
     requires_sudo = True
+    default_timeout = 1200
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("xbps-install") is not None
@@ -353,7 +358,7 @@ class XbpsModule(BaseModule):
 
     def run(self, ctx: UpdateContext) -> StepResult:
         code, out, err = ctx.run_cmd(
-            ["sudo", "xbps-install", "-Syu", "-y"], timeout=600
+            ["sudo", "xbps-install", "-Syu", "-y"], timeout=self.default_timeout
         )
         if code != 0:
             return StepResult("error", "xbps-install failed", error_output=err or out)
@@ -389,6 +394,7 @@ class BootcModule(BaseModule):
     category = "System Core"
     description = "Upgrades bootable container OS image via bootc"
     requires_sudo = True
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("bootc") is not None and os.path.exists("/run/ostree-booted")
@@ -397,7 +403,9 @@ class BootcModule(BaseModule):
         return "[Active]" if self.is_available(ctx) else "[Unavailable]"
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["sudo", "bootc", "upgrade"], timeout=600)
+        code, out, err = ctx.run_cmd(
+            ["sudo", "bootc", "upgrade"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "bootc upgrade failed", error_output=err or out)
 
@@ -429,6 +437,7 @@ class RpmOstreeModule(BaseModule):
     category = "System Core"
     description = "Upgrades immutable Fedora/Silverblue/Bazzite OS via rpm-ostree"
     requires_sudo = False
+    default_timeout = 1800
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return (
@@ -460,7 +469,9 @@ class RpmOstreeModule(BaseModule):
         return list(dict.fromkeys(packages))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["rpm-ostree", "upgrade"], timeout=600)
+        code, out, err = ctx.run_cmd(
+            ["rpm-ostree", "upgrade"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "rpm-ostree upgrade failed", error_output=err or out

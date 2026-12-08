@@ -17,6 +17,7 @@ class OhMyZshModule(BaseModule):
     category = "Development Environment"
     description = "Updates Oh My Zsh framework"
     is_single_entity = True
+    default_timeout = 120
 
     def is_available(self, ctx: UpdateContext) -> bool:
         omz_dir = os.path.expanduser("~/.oh-my-zsh")
@@ -25,7 +26,8 @@ class OhMyZshModule(BaseModule):
     def run(self, ctx: UpdateContext) -> StepResult:
         omz_dir = os.path.expanduser("~/.oh-my-zsh")
         code, out, err = ctx.run_cmd(
-            ["git", "-C", omz_dir, "pull", "--rebase", "origin", "master"]
+            ["git", "-C", omz_dir, "pull", "--rebase", "origin", "master"],
+            timeout=self.default_timeout,
         )
         if code != 0:
             return StepResult(
@@ -45,6 +47,7 @@ class RustupModule(BaseModule):
     description = "Updates Rust compiler toolchains and rustup itself"
     unit_name = "toolchain"
     unit_name_plural = "toolchains"
+    default_timeout = 600
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("rustup") is None:
@@ -94,7 +97,9 @@ class RustupModule(BaseModule):
             self_updated = True
 
         code, out, err = ctx.run_cmd(
-            ["rustup", "update"], output_filter=filter_rust_output
+            ["rustup", "update"],
+            timeout=self.default_timeout,
+            output_filter=filter_rust_output,
         )
         if code != 0:
             return StepResult("error", "rustup update failed", error_output=err or out)
@@ -126,6 +131,7 @@ class PipModule(BaseModule):
     description = "Upgrades pip and user-installed Python packages"
     unit_name = "package"
     unit_name_plural = "packages"
+    default_timeout = 300
 
     def _get_target(self, ctx: UpdateContext) -> list[str] | None:
         # 1. Standalone pip binary (user pip in ~/.local/bin or system pip)
@@ -195,7 +201,7 @@ class PipModule(BaseModule):
         if outdated_names:
             u_code, u_out, u_err = ctx.run_cmd(
                 target + ["install", "--user", "--upgrade", *outdated_names],
-                timeout=300,
+                timeout=self.default_timeout,
             )
             u_combined = f"{u_out}\n{u_err}".lower()
             if u_code != 0 and "externally-managed-environment" not in u_combined:
@@ -224,6 +230,7 @@ class NpmModule(BaseModule):
     key = "npm"
     category = "Development Environment"
     description = "Updates globally installed Node.js npm packages"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("npm") is None:
@@ -275,7 +282,9 @@ class NpmModule(BaseModule):
         if not outdated:
             return StepResult("unchanged")
 
-        up_code, up_out, up_err = ctx.run_cmd(["npm", "update", "-g"])
+        up_code, up_out, up_err = ctx.run_cmd(
+            ["npm", "update", "-g"], timeout=self.default_timeout
+        )
         if up_code != 0:
             return StepResult(
                 "error", "npm update failed", error_output=up_err or up_out
@@ -293,6 +302,7 @@ class PnpmModule(BaseModule):
     key = "pnpm"
     category = "Development Environment"
     description = "Updates globally installed pnpm packages"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("pnpm") is None:
@@ -319,7 +329,9 @@ class PnpmModule(BaseModule):
                 "error", "pnpm package list failed", error_output=ls_err or ls_out
             )
 
-        code, out, err = ctx.run_cmd(["pnpm", "update", "-g"])
+        code, out, err = ctx.run_cmd(
+            ["pnpm", "update", "-g"], timeout=self.default_timeout
+        )
         combined = ((out or "") + "\n" + (err or "")).lower()
 
         if (
@@ -340,6 +352,7 @@ class BunModule(BaseModule):
     key = "bun"
     category = "Development Environment"
     description = "Updates globally installed Bun packages"
+    default_timeout = 240
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("bun") is None:
@@ -373,7 +386,9 @@ class BunModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["bun", "update", "-g"])
+        code, out, err = ctx.run_cmd(
+            ["bun", "update", "-g"], timeout=self.default_timeout
+        )
         combined = (out or "") + "\n" + (err or "")
         if (
             "proto::detect::failed" in combined.lower()
@@ -411,6 +426,7 @@ class MicroModule(BaseModule):
     description = "Updates plugins installed in the Micro text editor"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 120
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("micro") is None:
@@ -444,7 +460,9 @@ class MicroModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["micro", "-plugin", "update"])
+        code, out, err = ctx.run_cmd(
+            ["micro", "-plugin", "update"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "micro plugin update failed", error_output=err or out
@@ -482,6 +500,7 @@ class GhExtensionsModule(BaseModule):
     description = "Updates installed GitHub CLI extensions"
     unit_name = "extension"
     unit_name_plural = "extensions"
+    default_timeout = 180
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("gh") is None:
@@ -510,7 +529,9 @@ class GhExtensionsModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["gh", "extension", "upgrade", "--all"])
+        code, out, err = ctx.run_cmd(
+            ["gh", "extension", "upgrade", "--all"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "gh extension upgrade failed", error_output=err or out
@@ -542,6 +563,7 @@ class SkillsModule(BaseModule):
     description = "Updates global Agent Skills via npx skills"
     unit_name = "skill"
     unit_name_plural = "skills"
+    default_timeout = 240
 
     @classmethod
     def _find_lock_file(cls) -> str | None:
@@ -611,6 +633,7 @@ class SkillsModule(BaseModule):
 
         code, out, err = ctx.run_cmd(
             ["npx", "-y", "skills", "update", "--global"],
+            timeout=self.default_timeout,
             env_extra=env_extra or None,
         )
         if code != 0:
@@ -660,6 +683,7 @@ class AntigravityModule(BaseModule):
     description = "Updates Antigravity extensions"
     unit_name = "extension"
     unit_name_plural = "extensions"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("antigravity") is None:
@@ -695,7 +719,9 @@ class AntigravityModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["antigravity", "--update-extensions"])
+        code, out, err = ctx.run_cmd(
+            ["antigravity", "--update-extensions"], timeout=self.default_timeout
+        )
         clean_err = "\n".join(
             l for l in err.splitlines() if "antigravityAnalytics" not in l
         ).strip()
@@ -738,6 +764,7 @@ class YarnModule(BaseModule):
     key = "yarn"
     category = "Development Environment"
     description = "Updates globally installed Yarn packages"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("yarn") is None:
@@ -783,7 +810,9 @@ class YarnModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["yarn", "global", "upgrade"], timeout=180)
+        code, out, err = ctx.run_cmd(
+            ["yarn", "global", "upgrade"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "yarn upgrade failed", error_output=err or out)
 
@@ -800,6 +829,7 @@ class UvModule(BaseModule):
     description = "Updates uv executable and all installed uv tools"
     unit_name = "tool"
     unit_name_plural = "tools"
+    default_timeout = 240
 
     @staticmethod
     def _is_package_manager_managed(uv_bin: str | None) -> bool:
@@ -835,7 +865,9 @@ class UvModule(BaseModule):
             self_code, self_out, self_err = ctx.run_cmd(
                 ["uv", "self", "update"], timeout=30
             )
-        code, out, err = ctx.run_cmd(["uv", "tool", "upgrade", "--all"], timeout=180)
+        code, out, err = ctx.run_cmd(
+            ["uv", "tool", "upgrade", "--all"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "uv tool upgrade failed", error_output=err or out
@@ -903,6 +935,7 @@ class PipxModule(BaseModule):
     description = "Updates all pipx-installed CLI applications"
     unit_name = "app"
     unit_name_plural = "apps"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("pipx") is None:
@@ -926,7 +959,9 @@ class PipxModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["pipx", "upgrade-all"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["pipx", "upgrade-all"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "pipx upgrade-all failed", error_output=err or out
@@ -946,12 +981,15 @@ class PoetryModule(BaseModule):
     key = "poetry"
     category = "Development Environment"
     description = "Updates Poetry packaging tool"
+    default_timeout = 180
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("poetry") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["poetry", "self", "update"], timeout=120)
+        code, out, err = ctx.run_cmd(
+            ["poetry", "self", "update"], timeout=self.default_timeout
+        )
         combined = f"{out or ''}\n{err or ''}".lower()
         if code != 0:
             if any(
@@ -979,13 +1017,15 @@ class CondaModule(BaseModule):
     key = "conda"
     category = "Development Environment"
     description = "Updates Conda base environment packages"
+    default_timeout = 900
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("conda") is not None
 
     def run(self, ctx: UpdateContext) -> StepResult:
         code, out, err = ctx.run_cmd(
-            ["conda", "update", "-n", "base", "--all", "-y"], timeout=300
+            ["conda", "update", "-n", "base", "--all", "-y"],
+            timeout=self.default_timeout,
         )
         if code != 0:
             return StepResult("error", "conda update failed", error_output=err or out)
@@ -1003,6 +1043,7 @@ class CargoUpdateModule(BaseModule):
     description = "Updates installed cargo crates via cargo-update"
     unit_name = "crate"
     unit_name_plural = "crates"
+    default_timeout = 1200
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("cargo-install-update") is None:
@@ -1026,7 +1067,9 @@ class CargoUpdateModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["cargo", "install-update", "-a"], timeout=600)
+        code, out, err = ctx.run_cmd(
+            ["cargo", "install-update", "-a"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "cargo install-update failed", error_output=err or out
@@ -1055,6 +1098,7 @@ class ComposerModule(BaseModule):
     key = "composer"
     category = "Development Environment"
     description = "Updates Composer executable and global dependencies"
+    default_timeout = 240
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("composer") is not None
@@ -1063,7 +1107,9 @@ class ComposerModule(BaseModule):
         self_code, self_out, self_err = ctx.run_cmd(
             ["composer", "self-update"], timeout=60
         )
-        code, out, err = ctx.run_cmd(["composer", "global", "update"], timeout=180)
+        code, out, err = ctx.run_cmd(
+            ["composer", "global", "update"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "composer global update failed", error_output=err or out
@@ -1115,6 +1161,7 @@ class GemModule(BaseModule):
     description = "Updates RubyGems system and installed gems"
     unit_name = "gem"
     unit_name_plural = "gems"
+    default_timeout = 300
 
     def _availability(self, ctx: UpdateContext) -> str:
         gem_bin = ctx.which("gem")
@@ -1218,7 +1265,7 @@ class GemModule(BaseModule):
 
         if not pm_managed:
             s_code, s_out, s_err = ctx.run_cmd(
-                [gem_bin, "update", "--system"], timeout=180
+                [gem_bin, "update", "--system"], timeout=self.default_timeout
             )
             s_combined = (s_out or "") + "\n" + (s_err or "")
             if (
@@ -1238,7 +1285,7 @@ class GemModule(BaseModule):
             outputs.append(s_out or "")
 
             g_code, g_out, g_err = ctx.run_cmd(
-                [gem_bin, "update", "--no-document"], timeout=180
+                [gem_bin, "update", "--no-document"], timeout=self.default_timeout
             )
             g_combined = (g_out or "") + "\n" + (g_err or "")
             if (
@@ -1265,7 +1312,7 @@ class GemModule(BaseModule):
                 if self._is_system_gem(gem_bin)
                 else [gem_bin, "update", "--no-document"]
             )
-            g_code, g_out, g_err = ctx.run_cmd(gem_args, timeout=180)
+            g_code, g_out, g_err = ctx.run_cmd(gem_args, timeout=self.default_timeout)
             g_combined = (g_out or "") + "\n" + (g_err or "")
             if (
                 "Gem::FilePermissionError" in g_combined
@@ -1312,6 +1359,7 @@ class MiseModule(BaseModule):
     key = "mise"
     category = "Development Environment"
     description = "Updates mise CLI and installed dev toolchains"
+    default_timeout = 600
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("mise") is not None
@@ -1320,7 +1368,9 @@ class MiseModule(BaseModule):
         self_code, self_out, self_err = ctx.run_cmd(
             ["mise", "self-update", "-y"], timeout=60
         )
-        code, out, err = ctx.run_cmd(["mise", "upgrade", "-y"], timeout=300)
+        code, out, err = ctx.run_cmd(
+            ["mise", "upgrade", "-y"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult("error", "mise upgrade failed", error_output=err or out)
 
@@ -1374,6 +1424,7 @@ class AsdfModule(BaseModule):
     description = "Updates asdf version manager plugins"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 180
 
     def _availability(self, ctx: UpdateContext) -> str:
         if ctx.which("asdf") is None:
@@ -1405,7 +1456,9 @@ class AsdfModule(BaseModule):
         return self.format_availability(self._availability(ctx))
 
     def run(self, ctx: UpdateContext) -> StepResult:
-        code, out, err = ctx.run_cmd(["asdf", "plugin", "update", "--all"], timeout=120)
+        code, out, err = ctx.run_cmd(
+            ["asdf", "plugin", "update", "--all"], timeout=self.default_timeout
+        )
         if code != 0:
             return StepResult(
                 "error", "asdf plugin update failed", error_output=err or out
@@ -1429,6 +1482,7 @@ class NeovimModule(BaseModule):
     description = "Updates Neovim plugins via Lazy.nvim"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 180
 
     def is_available(self, ctx: UpdateContext) -> bool:
         if ctx.which("nvim") is None:
@@ -1438,7 +1492,7 @@ class NeovimModule(BaseModule):
 
     def run(self, ctx: UpdateContext) -> StepResult:
         code, out, err = ctx.run_cmd(
-            ["nvim", "--headless", "+Lazy! sync", "+qa"], timeout=120
+            ["nvim", "--headless", "+Lazy! sync", "+qa"], timeout=self.default_timeout
         )
         if code != 0:
             return StepResult(
@@ -1463,6 +1517,7 @@ class TmuxPluginsModule(BaseModule):
     description = "Updates tmux plugins via TPM"
     unit_name = "plugin"
     unit_name_plural = "plugins"
+    default_timeout = 120
 
     def is_available(self, ctx: UpdateContext) -> bool:
         tpm_script = os.path.expanduser("~/.tmux/plugins/tpm/bin/update_plugins")
@@ -1470,7 +1525,7 @@ class TmuxPluginsModule(BaseModule):
 
     def run(self, ctx: UpdateContext) -> StepResult:
         tpm_script = os.path.expanduser("~/.tmux/plugins/tpm/bin/update_plugins")
-        code, out, err = ctx.run_cmd([tpm_script, "all"], timeout=120)
+        code, out, err = ctx.run_cmd([tpm_script, "all"], timeout=self.default_timeout)
         if code != 0:
             return StepResult("error", "TPM update failed", error_output=err or out)
 

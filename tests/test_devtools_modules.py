@@ -100,7 +100,7 @@ class DevtoolsModulesTests(unittest.TestCase):
         result = UvModule().run(context)
         self.assertEqual(result.status, "unchanged")
         context.run_cmd.assert_called_once_with(
-            ["uv", "tool", "upgrade", "--all"], timeout=180
+            ["uv", "tool", "upgrade", "--all"], timeout=240
         )
 
     def test_mise_composer_poetry_handle_package_manager_managed_self_update(self):

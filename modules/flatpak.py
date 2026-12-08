@@ -13,6 +13,7 @@ class FlatpakModule(BaseModule):
     key = "flatpak"
     category = "Applications & Gaming"
     description = "Updates user and system Flatpak applications and runtimes"
+    default_timeout = 900
 
     def is_available(self, ctx: UpdateContext) -> bool:
         return ctx.which("flatpak") is not None
@@ -24,7 +25,8 @@ class FlatpakModule(BaseModule):
 
         # 1. User updates
         u_code, u_out, u_err = ctx.run_cmd(
-            ["flatpak", "update", "--user", "-y", "--noninteractive"]
+            ["flatpak", "update", "--user", "-y", "--noninteractive"],
+            timeout=self.default_timeout,
         )
         if u_code != 0:
             errors.append(f"User Flatpaks: {u_err or u_out}")
@@ -34,7 +36,8 @@ class FlatpakModule(BaseModule):
 
         # 2. System updates (polkit handles authorization)
         s_code, s_out, s_err = ctx.run_cmd(
-            ["flatpak", "update", "--system", "-y", "--noninteractive"]
+            ["flatpak", "update", "--system", "-y", "--noninteractive"],
+            timeout=self.default_timeout,
         )
         if s_code != 0:
             errors.append(f"System Flatpaks: {s_err or s_out}")
