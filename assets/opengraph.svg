@@ -28,7 +28,7 @@
 
   <!-- Concise Summary Statement -->
   <text x="100" y="320" font-family="DejaVu Sans, Cantarell, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#8b949e">
-    Automates multi-package updates, Btrfs snapshots, reboot checks, and run history from a single command.
+    Automates multi-package updates, system snapshots, live status, and run history from a single command.
   </text>
 
   <!-- Subtle Horizontal Divider -->
@@ -46,14 +46,14 @@
     <!-- Column 2: Safety -->
     <g transform="translate(275, 0)">
       <text x="0" y="0" font-family="JetBrainsMono Nerd Font, monospace" font-size="12" font-weight="600" fill="#58a6ff" letter-spacing="1.2">SAFETY</text>
-      <text x="0" y="26" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="17" font-weight="600" fill="#f0f6fc">Btrfs Snapshots</text>
-      <text x="0" y="50" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="14" fill="#8b949e">Cooldown-aware Snapper backups</text>
+      <text x="0" y="26" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="17" font-weight="600" fill="#f0f6fc">System Snapshots</text>
+      <text x="0" y="50" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="14" fill="#8b949e">Snapper &amp; Timeshift backups</text>
     </g>
 
     <!-- Column 3: Integrations -->
     <g transform="translate(550, 0)">
       <text x="0" y="0" font-family="JetBrainsMono Nerd Font, monospace" font-size="12" font-weight="600" fill="#58a6ff" letter-spacing="1.2">INTEGRATIONS</text>
-      <text x="0" y="26" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="17" font-weight="600" fill="#f0f6fc">20+ Modules</text>
+      <text x="0" y="26" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="17" font-weight="600" fill="#f0f6fc">60 Modules</text>
       <text x="0" y="50" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="14" fill="#8b949e">DNF, APT, Pacman, Brew, Flatpak...</text>
     </g>
 

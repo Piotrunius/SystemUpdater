@@ -23,6 +23,16 @@ export const metadata: Metadata = {
   icons: {
     icon: `${basePath}/assets/icon.svg`,
   },
+  openGraph: {
+    title: "SystemUpdater | Unified CLI Update Engine for Linux & macOS",
+    description:
+      "Runs updates for Linux and macOS package managers, desktop apps, containers, and development tools from a single command.",
+    images: [`${basePath}/assets/opengraph.png`],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [`${basePath}/assets/opengraph.png`],
+  },
   other: {
     "darkreader-lock": "",
     "color-scheme": "dark",
