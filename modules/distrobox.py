@@ -47,32 +47,61 @@ class DistroboxModule(BaseModule):
                 "error", "Distrobox upgrade failed", error_output=err or out
             )
 
-        # Parse which containers were upgraded
-        updated_containers = []
-        current_box = None
-        box_had_update = False
+        # Parse which containers were upgraded.
+        # Distrobox writes "Upgrading <name>..." to stderr while package manager
+        # output goes to stdout (separated per container by "distrobox: Installing basic packages...").
+        def _has_upgrade_activity(text: str) -> bool:
+            for line in text.splitlines():
+                line_l = line.lower()
+                if any(
+                    token in line_l
+                    for token in [
+                        "upgrading ",
+                        "upgrading:",
+                        "installing:",
+                        "upgraded:",
+                    ]
+                ) and (
+                    "nothing to do" not in line_l
+                    and "there is nothing to do" not in line_l
+                ):
+                    return True
+            return False
 
-        combined = f"{out or ''}\n{err or ''}"
-        for line in combined.splitlines():
-            m = re.search(r"Upgrading\s+([\w\.\-_]+)\.\.\.", line)
-            if m:
-                if current_box and box_had_update:
-                    updated_containers.append(current_box)
-                current_box = m.group(1)
-                box_had_update = False
-                continue
+        updated_containers: list[str] = []
+        out_text = out or ""
+        err_text = err or ""
+        err_boxes = re.findall(r"Upgrading\s+([\w\.\-_]+)\.\.\.", err_text)
+        out_has_boxes = bool(re.search(r"Upgrading\s+([\w\.\-_]+)\.\.\.", out_text))
 
-            line_l = line.lower()
-            if any(
-                token in line_l
-                for token in ["upgrading ", "upgrading:", "installing:", "upgraded:"]
-            ) and (
-                "nothing to do" not in line_l and "there is nothing to do" not in line_l
-            ):
-                box_had_update = True
+        if err_boxes and not out_has_boxes:
+            marker = "distrobox: Installing basic packages..."
+            raw_chunks = out_text.split(marker)
+            chunks = raw_chunks[1:] if len(raw_chunks) > 1 else [out_text]
+            if len(chunks) == len(err_boxes):
+                for box_name, chunk in zip(err_boxes, chunks, strict=False):
+                    if _has_upgrade_activity(chunk):
+                        updated_containers.append(box_name)
+            elif _has_upgrade_activity(out_text):
+                updated_containers.extend(err_boxes)
+        else:
+            current_box = None
+            box_had_update = False
+            combined = f"{out_text}\n{err_text}"
+            for line in combined.splitlines():
+                m = re.search(r"Upgrading\s+([\w\.\-_]+)\.\.\.", line)
+                if m:
+                    if current_box and box_had_update:
+                        updated_containers.append(current_box)
+                    current_box = m.group(1)
+                    box_had_update = False
+                    continue
 
-        if current_box and box_had_update:
-            updated_containers.append(current_box)
+                if _has_upgrade_activity(line):
+                    box_had_update = True
+
+            if current_box and box_had_update:
+                updated_containers.append(current_box)
 
         updated_containers = list(dict.fromkeys(updated_containers))
 

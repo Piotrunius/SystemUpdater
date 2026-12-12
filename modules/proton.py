@@ -50,6 +50,14 @@ class ProtonPlusModule(BaseModule):
                 val = parts[1].strip() if len(parts) > 1 else line_s
                 sub = val.split(None, 1)
                 installed.append(sub[0] if sub else val)
+            elif line_s.lower().startswith("successfully updated "):
+                val = line_s[len("successfully updated ") :].strip()
+                if val:
+                    installed.append(val)
+            elif line_s.lower().startswith("successfully installed "):
+                val = line_s[len("successfully installed ") :].strip()
+                if val:
+                    installed.append(val)
 
         if installed:
             return StepResult(

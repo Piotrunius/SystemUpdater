@@ -183,6 +183,8 @@ def _is_non_diagnostic_progress_line(line: str) -> bool:
         stripped.startswith("{") and stripped.endswith("}")
     ):
         return True
+    if re.search(r"\b0\s+(?:tests?\s+)?(?:failed|errors?)\b", stripped, re.IGNORECASE):
+        return True
     return stripped.startswith(IGNORED_DIAGNOSTIC_PREFIXES)
 
 

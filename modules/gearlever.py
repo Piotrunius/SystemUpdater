@@ -84,16 +84,11 @@ class GearLeverModule(BaseModule):
                 updatable.append(update)
 
         if not updatable:
-            count_skip = len(skipped_running)
             warnings = [
                 f"{name} skipped because the application is running"
                 for name in skipped_running
             ]
-            return StepResult(
-                "unchanged",
-                f"{count_skip} update{'s' if count_skip != 1 else ''} skipped (running)",
-                warnings=warnings,
-            )
+            return StepResult("unchanged", warnings=warnings)
 
         up_code, up_out, up_err = ctx.run_cmd(
             [
@@ -145,12 +140,7 @@ class GearLeverModule(BaseModule):
         ]
 
         if not updated_names:
-            count_skip = len(warnings) or len(updates)
-            return StepResult(
-                "unchanged",
-                f"{count_skip} update{'s' if count_skip != 1 else ''} skipped (running)",
-                warnings=warnings,
-            )
+            return StepResult("unchanged", warnings=warnings)
 
         count = len(updated_names)
         return StepResult(

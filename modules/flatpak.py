@@ -81,8 +81,13 @@ class FlatpakModule(BaseModule):
     def _parse_updates(self, output: str):
         items = []
         for line in output.splitlines():
-            # Match lines like: " 1. [✓] org.gnome.Platform"
+            # Match TTY lines like: " 1. [✓] org.gnome.Platform"
             m = re.search(r"\[✓\]\s+([\w\.\-]+)", line)
             if m:
                 items.append(m.group(1))
+                continue
+            # Match non-TTY piped lines like: "Updating app/org.mozilla.firefox/x86_64/stable"
+            m2 = re.match(r"^\s*Updating\s+(?:app|runtime)/([^/\s]+)", line)
+            if m2:
+                items.append(m2.group(1))
         return items

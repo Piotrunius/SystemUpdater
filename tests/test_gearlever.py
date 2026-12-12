@@ -127,8 +127,10 @@ Transaction Summary:
         result = GearLeverModule().run(context)
 
         self.assertEqual(result.status, "unchanged")
-        self.assertEqual(result.message, "1 update skipped (running)")
+        self.assertEqual(result.message, "")
         self.assertEqual(result.details, [])
+        self.assertEqual(len(result.warnings), 1)
+        self.assertIn("Antigravity", result.warnings[0])
         self.assertEqual(context.run_cmd.call_count, 1)
 
     @patch("modules.base.urllib.request.urlopen")
@@ -365,6 +367,71 @@ Updating cloudflare…
             pull_call.args[0], ["docker", "pull", "ghcr.io/pelican/panel:latest"]
         )
         self.assertEqual(pull_call.kwargs.get("retries"), 1)
+
+    @patch("modules.base.urllib.request.urlopen")
+    def test_protonplus_detects_successfully_updated_runner(self, mock_urlopen):
+        mock_resp = Mock()
+        mock_resp.headers = {"x-ratelimit-remaining": "50"}
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        context = UpdateContext()
+        context.run_cmd = Mock(
+            return_value=(
+                0,
+                "Updating all runners...\nUpdating Proton-GE...\nSuccessfully updated Proton-GE\nAlready up to date: Proton-CachyOS\n",
+                "",
+            )
+        )
+
+        result = ProtonPlusModule().run(context)
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.message, "1 runner updated")
+        self.assertEqual(result.details, ["Proton-GE"])
+
+    def test_flatpak_detects_piped_updating_lines(self):
+        from modules.flatpak import FlatpakModule
+
+        context = UpdateContext()
+        context.run_cmd = Mock(
+            side_effect=[
+                (
+                    0,
+                    "Updating runtime/org.gnome.Platform/x86_64/51\nUpdating app/org.torproject.torbrowser-launcher/x86_64/stable\n",
+                    "",
+                ),
+                (0, "Nothing to update.\n", ""),
+            ]
+        )
+
+        result = FlatpakModule().run(context)
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.message, "2 packages updated")
+        self.assertEqual(
+            result.details,
+            ["org.gnome.Platform", "org.torproject.torbrowser-launcher"],
+        )
+
+    def test_distrobox_detects_updates_with_split_stdout_and_stderr(self):
+        from modules.distrobox import DistroboxModule
+
+        context = UpdateContext()
+        stdout = (
+            "distrobox: Installing basic packages...\n"
+            ":: Starting full system upgrade...\n"
+            "upgrading llvm-libs...\n"
+            "distrobox: Installing basic packages...\n"
+            "Nothing to do.\n"
+        )
+        stderr = "Upgrading arch...\nUpgrading fedora...\n"
+        context.run_cmd = Mock(return_value=(0, stdout, stderr))
+
+        result = DistroboxModule().run(context)
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.message, "1 container updated")
+        self.assertEqual(result.details, ["arch"])
 
 
 if __name__ == "__main__":
