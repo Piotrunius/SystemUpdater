@@ -378,7 +378,7 @@ Updating cloudflare…
         context.run_cmd = Mock(
             return_value=(
                 0,
-                "Updating all runners...\nUpdating Proton-GE...\nSuccessfully updated Proton-GE\nAlready up to date: Proton-CachyOS\n",
+                "Updating all runners...\nUpdating Proton-GE...\r\r\x1b[2K\r\x1b[32mSuccessfully updated Proton-GE\n\x1b[0mUpdating Proton-CachyOS...\r\r\x1b[2K\r\x1b[32mAlready up to date: Proton-CachyOS\n\x1b[0m",
                 "",
             )
         )

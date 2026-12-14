@@ -3,6 +3,7 @@ ProtonPlus runners update module.
 """
 
 from modules.base import BaseModule, UpdateContext, check_github_api
+from redaction import ANSI_ESCAPE_PATTERN
 from ui import StepResult
 
 
@@ -43,7 +44,8 @@ class ProtonPlusModule(BaseModule):
             )
 
         installed = []
-        for line in out.splitlines():
+        clean_out = ANSI_ESCAPE_PATTERN.sub("", out)
+        for line in clean_out.splitlines():
             line_s = line.strip()
             if "Installed:" in line_s or "Updated:" in line_s:
                 parts = line_s.split(":", 1)
