@@ -62,8 +62,7 @@ class ApkModuleTests(unittest.TestCase):
     def test_bootc_and_rpm_ostree_modules(self):
         from unittest.mock import patch
 
-        from modules.nobara import SystemPackagesModule
-        from modules.system_pm import BootcModule, RpmOstreeModule
+        from modules.system_pm import BootcModule, RpmOstreeModule, SystemPackagesModule
 
         bootc = BootcModule()
         ostree = RpmOstreeModule()

@@ -504,7 +504,7 @@ class SummaryFormattingTests(unittest.TestCase):
         from modules.brew import BrewModule
         from modules.firmware import FirmwareModule
         from modules.flatpak import FlatpakModule
-        from modules.nobara import SystemPackagesModule
+        from modules.system_pm import SystemPackagesModule
         from ui import is_reboot_eligible_module
 
         self.assertTrue(is_reboot_eligible_module(SystemPackagesModule()))

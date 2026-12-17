@@ -4,8 +4,8 @@ from unittest.mock import Mock, patch
 
 from modules.base import UpdateContext
 from modules.gearlever import GearLeverModule
-from modules.nobara import parse_dnf_packages
 from modules.proton import ProtonPlusModule
+from modules.system_pm import parse_dnf_packages
 
 
 class GearLeverAndGitHubTests(unittest.TestCase):

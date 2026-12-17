@@ -389,11 +389,12 @@ class ModuleAvailabilityTests(unittest.TestCase):
         )
 
     def test_distro_package_managers_report_unavailable_on_other_distros(self):
-        from modules.nobara import RepoSyncModule, SystemPackagesModule
+        from modules.nobara import RepoSyncModule
         from modules.system_pm import (
             ApkModule,
             AptModule,
             PacmanModule,
+            SystemPackagesModule,
             XbpsModule,
             ZypperModule,
         )
@@ -413,6 +414,8 @@ class ModuleAvailabilityTests(unittest.TestCase):
         with (
             patch("modules.nobara.get_os_release", return_value={"ID": "ubuntu"}),
             patch("modules.nobara.os.path.exists", return_value=False),
+            patch("modules.system_pm.get_os_release", return_value={"ID": "ubuntu"}),
+            patch("modules.system_pm.os.path.exists", return_value=False),
         ):
             self.assertEqual(RepoSyncModule().availability_status(ctx), "[Unavailable]")
             self.assertEqual(

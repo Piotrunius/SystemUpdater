@@ -24,7 +24,7 @@ from modules import get_all_modules
 # In the CLI TUI, system package managers all use name="System" so the terminal summary
 # displays a standardized "[-] System: up to date". On the website, we give them distinct names.
 SYSTEM_PM_NAMES = {
-    "system": "DNF / RPM",
+    "dnf": "DNF / RPM",
     "apt": "APT",
     "pacman": "Pacman & AUR",
     "zypper": "Zypper",
@@ -39,7 +39,7 @@ SYSTEM_PM_NAMES = {
 MACOS_ONLY_KEYS = {"macos", "mas"}
 LINUX_ONLY_KEYS = {
     "reposync",
-    "system",
+    "dnf",
     "apt",
     "pacman",
     "zypper",

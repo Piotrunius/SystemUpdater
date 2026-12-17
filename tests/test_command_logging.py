@@ -76,7 +76,7 @@ class CommandLoggingTests(unittest.TestCase):
             self.assertEqual(mock_run.call_args.kwargs["timeout"], 30)
 
     def test_per_module_timeout_resolution_and_precedence(self):
-        from modules.nobara import SystemPackagesModule
+        from modules.system_pm import SystemPackagesModule
         from modules.terminal_tools import TealdeerModule
 
         dnf_mod = SystemPackagesModule()

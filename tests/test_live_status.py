@@ -18,7 +18,7 @@ from live_status import (
     read_live_status,
 )
 from main import parse_args
-from modules.nobara import SystemPackagesModule
+from modules.system_pm import SystemPackagesModule
 
 
 class LiveStatusTests(unittest.TestCase):

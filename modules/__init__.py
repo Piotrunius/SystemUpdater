@@ -63,7 +63,7 @@ from modules.languages_ext import (
 # System Core
 from modules.macos_update import SoftwareUpdateModule
 from modules.mas import MasModule
-from modules.nobara import RepoSyncModule, SystemPackagesModule
+from modules.nobara import RepoSyncModule
 from modules.proton import ProtonPlusModule
 
 # System Protection
@@ -74,6 +74,7 @@ from modules.system_pm import (
     BootcModule,
     PacmanModule,
     RpmOstreeModule,
+    SystemPackagesModule,
     XbpsModule,
     ZypperModule,
 )

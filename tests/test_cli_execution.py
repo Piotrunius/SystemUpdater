@@ -289,7 +289,7 @@ class CliExecutionTests(unittest.TestCase):
 
     def test_list_displays_module_timeouts_and_warns_on_unknown_timeout_keys(self):
         from modules.flatpak import FlatpakModule
-        from modules.nobara import SystemPackagesModule
+        from modules.system_pm import SystemPackagesModule
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg_path = Path(tmp) / "config.toml"

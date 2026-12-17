@@ -28,14 +28,14 @@
       "platform": "linux"
     },
     {
-      "key": "system",
+      "key": "dnf",
       "name": "DNF / RPM",
       "aliases": [
-        "dnf",
-        "rpm"
+        "rpm",
+        "system"
       ],
       "category": "System Core",
-      "description": "Performs full DNF system package upgrade",
+      "description": "Updates system packages via DNF",
       "requires_sudo": true,
       "default_timeout": 1800,
       "unit_name": "package",

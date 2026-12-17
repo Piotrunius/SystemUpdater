@@ -1,5 +1,6 @@
 """
 Universal system package managers for all major Linux distributions:
+- DNF / RPM (Fedora, Nobara, RHEL, CentOS, Rocky, AlmaLinux)
 - APT (Debian, Ubuntu, Linux Mint, Pop!_OS, Kali)
 - Pacman / AUR (Arch Linux, Manjaro, EndeavourOS, CachyOS)
 - Zypper (openSUSE Tumbleweed, Leap)
@@ -15,12 +16,161 @@ from modules.base import BaseModule, UpdateContext, get_os_release
 from reboot import check_system_reboot_required
 from ui import StepResult
 
+IGNORED_DNF_TOKENS = {
+    "package",
+    "packages",
+    "architecture",
+    "version",
+    "repository",
+    "size",
+    "transaction",
+    "summary",
+    "upgrading",
+    "installing",
+    "upgrading:",
+    "installing:",
+    "total",
+    "download",
+    "downloading",
+    "complete!",
+    "action",
+    "upgraded",
+    "installed",
+    "replacing:",
+    "replacing",
+    "reinstalling:",
+    "reinstalling",
+}
+
+
+def parse_dnf_packages(output: str) -> list[str]:
+    packages = []
+    capture = False
+    pending_pkg = None  # name
+    for line in output.splitlines():
+        line_clean = line.strip()
+        if not line_clean or line_clean.startswith(("=", "-")):
+            continue
+        if "Upgrading:" in line or "Installing:" in line or "Upgrading" in line:
+            capture = True
+            continue
+        if line_clean.startswith(("Transaction Summary", "Transaction complete")):
+            capture = False
+            continue
+        if capture:
+            parts = line_clean.split()
+            if (
+                line_clean.startswith(("replacing ", "replacing:"))
+                and pending_pkg
+                and len(parts) >= 4
+            ):
+                packages.append(pending_pkg)
+                pending_pkg = None
+                continue
+            if len(parts) >= 3:
+                name = parts[0]
+                arch = parts[1]
+                if name.lower() not in IGNORED_DNF_TOKENS and arch in (
+                    "x86_64",
+                    "noarch",
+                    "i686",
+                    "aarch64",
+                    "armv7hl",
+                ):
+                    if pending_pkg:
+                        packages.append(pending_pkg)
+                    pending_pkg = name
+    if pending_pkg:
+        packages.append(pending_pkg)
+    return list(dict.fromkeys(packages))
+
 
 def _is_distro_family(*names: str) -> bool:
     os_info = get_os_release()
     distro_id = os_info.get("ID", "").lower()
     distro_like = os_info.get("ID_LIKE", "").lower()
     return any(name in distro_id or name in distro_like for name in names)
+
+
+class SystemPackagesModule(BaseModule):
+    name = "System"
+    key = "dnf"
+    aliases: ClassVar[list[str]] = ["rpm", "system"]
+    category = "System Core"
+    description = "Updates system packages via DNF"
+    requires_sudo = True
+    default_timeout = 1800
+
+    def is_available(self, ctx: UpdateContext) -> bool:
+        if os.path.exists("/run/ostree-booted"):
+            return False
+        return ctx.which("dnf") is not None
+
+    def availability_status(self, ctx: UpdateContext) -> str:
+        if self.is_available(ctx):
+            return "[Active]"
+        os_info = get_os_release()
+        distro_id = os_info.get("ID", "").lower()
+        distro_like = os_info.get("ID_LIKE", "").lower()
+        is_rpm_distro = (
+            any(
+                x in distro_id or x in distro_like
+                for x in (
+                    "fedora",
+                    "nobara",
+                    "rhel",
+                    "centos",
+                    "rocky",
+                    "almalinux",
+                    "ol",
+                )
+            )
+            or os.path.exists("/etc/fedora-release")
+            or os.path.exists("/etc/redhat-release")
+        )
+        return "[Not Installed]" if is_rpm_distro else "[Unavailable]"
+
+    def run(self, ctx: UpdateContext) -> StepResult:
+        code, out, err = ctx.run_cmd(
+            ["sudo", "dnf", "upgrade", "--refresh", "-y"],
+            timeout=self.default_timeout,
+            retries=1,
+            retry_delay=3.0,
+        )
+
+        if code != 0:
+            return StepResult("error", "DNF upgrade failed", error_output=err or out)
+
+        if "Nothing to do" in out:
+            return StepResult("unchanged")
+
+        # Parse upgraded packages
+        upgraded_pkgs = parse_dnf_packages(out)
+        count = len(upgraded_pkgs)
+
+        # Check if DNF / RPM indicates a system reboot is required
+        reboot_required = False
+        if count > 0:
+            dnf_bin = ctx.which("dnf")
+            if dnf_bin:
+                nr_code, _, _ = ctx.run_cmd(
+                    [dnf_bin, "needs-restarting", "-C", "-r"], read_only=True
+                )
+                if nr_code == 1:
+                    reboot_required = True
+                elif nr_code != 0:
+                    nr_bin = ctx.which("needs-restarting")
+                    if nr_bin:
+                        nr2_code, _, _ = ctx.run_cmd([nr_bin, "-r"], read_only=True)
+                        if nr2_code == 1:
+                            reboot_required = True
+
+            msg = f"{count} package{'s' if count != 1 else ''} upgraded"
+            return StepResult(
+                "ok", msg, details=upgraded_pkgs, reboot_required=reboot_required
+            )
+
+        return StepResult("ok", "System packages upgraded successfully")
 
 
 class AptModule(BaseModule):
